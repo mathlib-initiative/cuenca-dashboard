@@ -1,0 +1,14 @@
+.venv/
+.local/
+.cloudflare/
+build/
+dist/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.env
+# Site configuration and credentials stay outside Git.
+/config.json
+/secrets/
+deploy/docker/config.json
+deploy/docker/secrets/

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cuenca · Sign in</title>
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#0b3053;color:white;font:14px/1.5 "IBM Plex Mono","SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace;letter-spacing:-.02em}
+main{width:min(320px,100%);text-align:center}
+h1{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 32px;font-size:36px;letter-spacing:-.05em}
+svg{width:49px;height:49px}
+button{width:100%;padding:13px 18px;background:#65d8fa;color:#0b3053;border:none;border-radius:10px;cursor:pointer;font:inherit;font-weight:700}
+button:hover{background:#a5edff}
+button:disabled{cursor:default;opacity:.65}
+:focus-visible{outline:2px solid white;outline-offset:4px}
+#error{padding:12px 16px;border-radius:8px;background:#ffeaed;color:#982337}
+</style>
+<main>
+<h1><svg viewBox="0 0 100 100" aria-hidden="true" width="38" height="38" fill="#65d8fa">
+<path d="M32 14C34 9 42 12 46 5Q50 0 56 5C61 10 68 2 73 8L74 13C77 18 82 13 84 18Q84 22 93 23C97 28 81 27 81 33Q79 38 72 34L62 25Q59 22 58 28C57 35 50 32 51 26C53 17 46 24 41 22Z"/>
+<path d="M4 48C2 42 8 40 7 35Q5 29 14 29C19 27 12 20 20 19C26 18 22 10 28 13L31 21C32 26 45 25 42 30C40 34 34 30 32 36C30 42 25 35 25 44C25 57 18 44 13 47Q10 48 4 48Z"/>
+<path d="M12 72C14 66 4 64 6 56Q8 49 15 54C24 59 26 48 30 54L30 63Q31 68 38 66C46 64 48 71 41 74C35 76 39 80 36 86Q34 91 29 85C20 76 21 86 17 80L18 75Z"/>
+<path d="M42 92C41 87 39 81 47 81C51 81 50 70 57 72C66 77 72 60 77 64Q77 72 90 69C96 75 81 81 78 82Q72 85 71 91C66 96 59 86 55 93Q49 99 42 92Z"/>
+</svg>Cuenca</h1>
+<p><button class="control" id="start" type="button">Sign in with GitHub</button></p>
+<p id="error" role="alert" hidden></p>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const GITHUB='https://github.com/login/oauth/authorize?';
+const MESSAGES={denied:'Access denied. Check your GitHub account.',failed:'The sign-in failed. Start again.',unavailable:'The sign-in service is unavailable. Try again later.'};
+// A build link survives sign-in: the dashboard keeps only the validated build ID.
+const build=location.pathname.match(/^\/builds\/([a-z0-9][a-z0-9-]{0,53})$/);
+function fail(message){$('error').textContent=message;$('error').hidden=false;$('start').disabled=false;}
+// The callback reports its result in the fragment. Show it once, then clean the address.
+const result=location.hash.match(/^#signin=([a-z]+)$/);
+if(result)history.replaceState(null,'',location.pathname);
+if(result)fail(MESSAGES[Object.hasOwn(MESSAGES,result[1])?result[1]:'failed']);
+async function read(res){try{const v=await res.json();return v&&typeof v==='object'?v:{};}catch(e){return {};}}
+$('start').onclick=async()=>{
+ $('start').disabled=true;$('error').hidden=true;
+ let res,v;
+ try{res=await fetch('/auth/start',{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(build?{build:build[1]}:{}),signal:AbortSignal.timeout(20000)});v=await read(res);}catch(e){fail('The dashboard did not respond. Try again.');return;}
+ if(res.status!==200||typeof v.authorization_url!=='string'||!v.authorization_url.startsWith(GITHUB)){fail(res.status===429?'Too many sign-in attempts. Wait a minute, then try again.':MESSAGES.unavailable);return;}
+ location.assign(v.authorization_url);
+};
+</script>
+</html>

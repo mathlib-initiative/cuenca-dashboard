@@ -1,0 +1,9 @@
+{
+  "tunnel": "REPLACE_WITH_TUNNEL_UUID",
+  "credentials-file": "/run/credentials/cuenca-dashboard-tunnel.service/tunnel.json",
+  "metrics": "127.0.0.1:20248",
+  "ingress": [
+    {"hostname": "builds.example.org", "service": "http://127.0.0.1:8098"},
+    {"service": "http_status:404"}
+  ]
+}

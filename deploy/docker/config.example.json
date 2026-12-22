@@ -1,0 +1,7 @@
+{
+  "listen": "0.0.0.0:8098",
+  "allow_non_loopback": true,
+  "observer_url": "https://observer.example.org",
+  "observer_token_file": "/run/secrets/observer-token",
+  "password_file": "/run/secrets/viewer-password"
+}

@@ -1,0 +1,8 @@
+# Caddy obtains and renews the certificate for this name.
+# Replace dashboard.example.org with the configured dashboard hostname.
+dashboard.example.org {
+	header Strict-Transport-Security "max-age=31536000"
+	# Caddy writes no access log unless a log directive enables it. With GitHub
+	# login, do not log /auth/callback: its URL holds the GitHub code and state.
+	reverse_proxy 127.0.0.1:8098
+}

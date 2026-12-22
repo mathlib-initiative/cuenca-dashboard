@@ -1,0 +1,74 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Run the repository checks
+        run: scripts/check
+        env:
+          PYTHON: python
+
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Build the image
+        run: docker build -t cuenca-dashboard:ci .
+      - name: Start the container with test credentials
+        run: |
+          mkdir -m 0700 site
+          python3 -c 'import secrets; print(secrets.token_urlsafe(32))' > site/observer-token
+          python3 -c 'import secrets; print(secrets.token_urlsafe(32))' > site/viewer-password
+          chmod 0400 site/observer-token site/viewer-password
+          sudo chown 65532:65532 site/observer-token site/viewer-password
+          cp deploy/docker/config.example.json site/config.json
+          docker run -d --name dashboard --read-only --cap-drop ALL \
+            --security-opt no-new-privileges:true --pids-limit 32 --memory 384m \
+            -p 127.0.0.1:8098:8098 \
+            -v "$PWD/site/config.json:/etc/cuenca-dashboard/config.json:ro" \
+            -v "$PWD/site/observer-token:/run/secrets/observer-token:ro" \
+            -v "$PWD/site/viewer-password:/run/secrets/viewer-password:ro" \
+            cuenca-dashboard:ci
+      - name: Wait for the container health check
+        run: |
+          for _ in $(seq 60); do
+            status=$(docker inspect -f '{{.State.Health.Status}}' dashboard)
+            [ "$status" = healthy ] && break
+            [ "$status" = unhealthy ] && break
+            sleep 2
+          done
+          docker logs dashboard
+          test "$status" = healthy
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8098/healthz)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8098/)" = 401
+      - name: Remove the container
+        if: always()
+        run: docker rm -f dashboard || true

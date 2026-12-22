@@ -1,0 +1,28 @@
+Cuenca dashboard
+Copyright 2026 The Mathlib Initiative
+
+Origin
+
+The application derives from the read-only build dashboard in the project's
+earlier deployment tools. SOURCE-ORIGINS lists the original files and revision.
+
+Changes from the origin
+
+- The service and its page use the Cuenca name.
+- The configuration uses the fields observer_url and observer_token_file, and
+  an optional allow_non_loopback field for container and private-link use.
+- A liveness endpoint, a configuration check, a health-check command and a
+  deterministic release archive are added.
+- The systemd installer installs only the dashboard. It takes a local release
+  archive and verifies its SHA-256. The repository includes an optional
+  tunnel configuration and systemd unit. Operators install the connector
+  separately.
+- A container image definition and HTTPS frontend examples are added.
+
+The observer remains in the main Cuenca repository.
+
+Third-party components
+
+The application uses only the Python standard library. The container image
+is based on the official Python image. The components of that image carry
+their own licenses, which the image includes.

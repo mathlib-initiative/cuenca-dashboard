@@ -1,0 +1,7 @@
+The dashboard derives from the project's earlier deployment tools
+at revision 9061e69290effed61a922c8f74cb4d8ed9940718.
+  host/build_dashboard.py      -> src/cuenca_dashboard/app.py, src/cuenca_dashboard/cli.py
+  host/dashboard.html          -> src/cuenca_dashboard/dashboard.html
+  host/dashboard_install.py    -> src/cuenca_dashboard/install.py (dashboard role only)
+  tests/test_build_dashboard.py -> tests/test_app.py
+Observer API reference: host/build_observer.py at the same commit (not imported)

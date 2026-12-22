@@ -1,0 +1,4 @@
+*
+!scripts/build-release
+!src/cuenca_dashboard/
+src/cuenca_dashboard/__pycache__/

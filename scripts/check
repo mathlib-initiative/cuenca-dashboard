@@ -1,0 +1,15 @@
+#!/bin/sh
+# Run the repository checks. Set PYTHON to select an interpreter (3.11 or later).
+set -eu
+cd "$(dirname "$0")/.."
+PYTHON=${PYTHON:-python3}
+if ! "$PYTHON" -c 'import sys; sys.exit(sys.version_info < (3, 11))'; then
+    echo "check: $PYTHON is older than Python 3.11; set PYTHON" >&2
+    exit 1
+fi
+export PYTHONDONTWRITEBYTECODE=1
+PYTHONPATH=src "$PYTHON" -m unittest discover -s tests "$@"
+PYTHONPATH=src "$PYTHON" -m cuenca_dashboard check-config --config config.example.json --no-credentials >/dev/null
+PYTHONPATH=src "$PYTHON" -m cuenca_dashboard check-config --config config.github.example.json --no-credentials >/dev/null
+PYTHONPATH=src "$PYTHON" -m cuenca_dashboard check-config --config deploy/docker/config.example.json --no-credentials >/dev/null
+echo "check: passed"

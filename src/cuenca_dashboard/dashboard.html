@@ -1,0 +1,1542 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cuenca · Builds</title>
+<style>
+:root{
+ color-scheme:light;
+ --bg:#fff;--fog:#edf4f9;--fg:#102c46;--fg-2:#50677e;--line:#c6d7e4;--line-soft:#e1ebf3;
+ --hover:#f5f9fc;--select:#e0f3ff;--accent:#00639e;--accent-wash:#bbe7ff;
+ --amber:#93500e;--amber-line:#c77520;--amber-wash:#fff2d9;
+ --green:#05724f;--green-wash:#dcf6e9;--red:#b72e45;--red-wash:#ffeaed;
+ --ink:#0b3053;--head:#0078b5;--workers:#7354c5;--unknown:#8098aa;
+ --mono:"IBM Plex Mono","SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace;
+ --pad:4px;--edge:max(4vw,calc((100vw - 1420px)/2));
+}
+*{box-sizing:border-box}
+body{margin:0;background:white;color:var(--fg);font:13px/1.5 var(--mono);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+button,select{font:inherit;letter-spacing:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:default;opacity:.55}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mast{display:flex;flex-wrap:wrap;align-items:center;gap:0 40px;padding:0 var(--edge);background:var(--ink);color:white}
+.mast :focus-visible{outline-color:#65d8fa}
+h1{margin:0;font-size:25px;letter-spacing:-.05em}
+h1 a{display:flex;align-items:center;gap:9px;color:inherit}
+h1 a:hover,nav a:hover{text-decoration:none}
+nav{display:flex;gap:24px}
+nav a{padding:14px 2px 12px;color:#c1d9ec;font-size:15px;font-weight:600;border-bottom:3px solid transparent}
+nav a:hover,nav a[aria-current]{color:white;border-bottom-color:#65d8fa}
+.mast-status{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;margin-left:auto;font-size:13px;color:#c1d9ec}
+#health::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:8px;background:currentColor}
+#health.connected::before{background:#65d8fa}
+#hosts-summary{color:inherit}
+#hosts-summary.tone-bad{color:#ffc3b0}
+#signout{padding:4px 10px;font-size:13px;color:white;border-color:#4e7190;background:none}
+#signout:hover{background:#1d476d}
+main{margin:0 var(--edge);padding:20px 0 32px}
+h2,h3{margin:0;line-height:1.25;overflow-wrap:anywhere;letter-spacing:-.03em}
+h2{font-size:26px}
+h2 a{color:inherit}
+h3{margin-bottom:12px;font-size:18px}
+.panel-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;margin:0 0 16px}
+.panel-head h3{margin:0}
+.muted{color:var(--fg-2);font-size:13px}
+.note{margin:6px 0 0;color:var(--fg-2);font-size:13px;max-width:96ch}
+.note:empty{display:none}
+.tag{display:inline-block;margin-left:6px;padding:0 7px;border-radius:10px;font-size:12px;font-weight:600;line-height:1.6;color:var(--amber);background:var(--amber-wash)}
+#error{margin:0 0 14px;padding:8px 12px;border:1px solid var(--red);border-radius:6px;background:var(--red-wash);color:var(--red)}
+.mono{font-family:var(--mono);font-size:.9em}
+.tone-good{color:var(--green)}.tone-bad{color:var(--red)}.tone-active{color:var(--accent)}.tone-wait{color:var(--fg)}.tone-warn{color:var(--amber)}.tone-none{color:var(--fg-2)}
+.table-wrap{overflow:auto;background:white;border:1px solid var(--line);border-radius:9px}
+table.data{width:100%;border-collapse:collapse;font-size:13px;text-align:left}
+.data th{color:var(--fg-2);font-size:12px;font-weight:600;background:var(--hover)}
+.data th,.data td{padding:10px 12px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+.data tbody tr:last-child td{border-bottom:0}
+.data .num{white-space:nowrap}
+.data .host{font-weight:600;white-space:nowrap}
+.data .total td{font-weight:600}
+.data .load{min-width:150px}
+.data .load span{display:block}
+details.about{margin:8px 0 0;font-size:13px;color:var(--fg-2)}
+details.about summary{width:max-content;cursor:pointer}
+details.about .table-wrap{margin-top:6px;color:var(--fg)}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+#queue,#detail{min-width:0}
+@media(min-width:1200px){.workspace:not(.single){grid-template-columns:minmax(0,3fr) minmax(380px,1.85fr);align-items:start}.workspace:not(.single) #detail{position:sticky;top:12px}}
+.toolbar{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px}
+select,.control{padding:6px 12px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font-weight:600}
+.control:hover{background:var(--hover)}
+#requests{max-height:calc(100vh - 184px);min-height:200px;overflow:auto;background:white;border:1px solid var(--line);border-radius:9px}
+.list-head,.request{display:flex;align-items:stretch}
+.list-head{position:sticky;top:0;z-index:3;background:var(--hover);border-bottom:1px solid var(--line);font-size:12px;font-weight:600;color:var(--fg-2)}
+.request{border-bottom:1px solid var(--line-soft);border-left:3px solid transparent}
+.request:last-child{border-bottom:0}
+.request:hover{background:var(--hover)}
+.request.selected{border-left-color:var(--accent);background:var(--select)}
+.cols{flex:1;min-width:0;display:grid;grid-template-columns:minmax(7rem,1.25fr) minmax(7rem,1fr) repeat(2,minmax(4rem,auto)) 86px minmax(4rem,auto);grid-template-areas:"label info queue run jobs total";gap:2px 10px;align-items:center;padding:13px 8px 13px 14px}
+.c-label{grid-area:label}.c-info{grid-area:info}.c-queue{grid-area:queue}.c-run{grid-area:run}.c-jobs{grid-area:jobs}.c-total{grid-area:total}
+.stat{text-align:right;white-space:nowrap}
+.request .c-total{font-weight:600}
+.list-head .cols{padding-top:10px;padding-bottom:10px;margin-left:3px}
+.request-select{border:0;background:none;text-align:left}
+.request-open,.open-gap{flex:0 0 4rem;align-self:center;padding:6px 12px 6px 0;font-size:13px;text-align:right}
+.req-label{grid-area:label;min-width:0}
+.request-id{display:block;font-weight:700;overflow-wrap:anywhere}
+.sub{display:flex;flex-wrap:wrap;gap:0 10px;overflow-wrap:anywhere;font-size:12px;color:var(--fg-2)}
+.info{grid-area:info;min-width:0}
+.request-phase{display:block;font-size:13px;font-weight:600}
+.ticks{position:relative;height:18px}
+.ticks span{position:absolute;left:calc(var(--x)*100%);transform:translateX(-50%);white-space:nowrap}
+.ticks span:first-child{transform:none}
+.ticks span:last-child:not(:first-child){transform:translateX(-100%)}
+.track{position:relative;display:block;height:24px;background-image:linear-gradient(to right,var(--line-soft) 1px,transparent 1px);background-size:calc(var(--step,1)*100%) 100%;border-right:1px solid var(--line-soft)}
+.track.empty::before{content:'No times recorded';position:absolute;left:4px;top:0;z-index:1;font-size:12px;line-height:24px;color:var(--fg-2);background:var(--bg);padding-right:4px}
+.span{position:absolute;z-index:1;top:var(--pad);bottom:var(--pad);left:calc(var(--a)*100%);width:max(2px,calc(var(--w)*100%));margin:0;padding:0;border:0;background:none}
+button.span{top:0;bottom:0;padding:var(--pad) 0}
+.span::before,.sw::before{content:'';position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);height:calc(100% - 2*var(--pad))}
+.sw::before{height:100%}
+.span::before{height:calc(100% - 2*var(--pad))}
+.k-wait::before,.k-earlier::before,.k-hold::before,.k-tail::before{height:2px!important;background:var(--amber-line)}
+.k-tail::before{background:var(--fg-2)}
+.k-earlier::before{background:repeating-linear-gradient(to right,var(--amber-line) 0 4px,transparent 4px 7px)}
+.k-prepare::before{height:50%!important;background:var(--amber-wash);border:1px solid var(--amber-line)}
+.k-start::before{background:var(--accent-wash);border:1px solid var(--accent)}
+.k-build::before{background:var(--accent);border:1px solid var(--accent)}
+.k-after::before{background:repeating-linear-gradient(135deg,var(--accent) 0 2px,var(--accent-wash) 2px 5px);border:1px solid var(--accent)}
+.k-merged::before{background:var(--bg);border:1px dashed var(--fg-2)}
+.span.open::before{border-right:2px solid var(--fg)}
+.is-stale .span.open::before{border-right-style:dashed}
+.mark{position:absolute;z-index:2;top:50%;left:calc(var(--a)*100%);width:10px;height:10px;transform:translate(-50%,-50%);border:2px solid var(--fg-2);background:var(--bg)}
+.cap-good{border-radius:50%;border-color:var(--green);background:var(--green)}
+.cap-bad{border-color:var(--red);background:var(--red)}
+.cap-lost{border-color:var(--red)}
+.cap-none{border-radius:50%}
+.mark.result{background:var(--bg)}
+.mark.missing{width:14px;height:14px;border:1px dotted var(--fg-2);font-size:10px;line-height:12px;text-align:center;color:var(--fg-2)}
+.empty{margin:0;padding:30px 18px;text-align:center;color:var(--fg-2)}
+.single{max-width:1160px;margin:auto}
+.detail-head{display:flex;justify-content:space-between;align-items:start;gap:12px}
+.identity{min-width:0}
+.single #detail-title{font-size:26px}
+.meta{display:flex;flex-wrap:wrap;gap:2px 15px;margin:5px 0 0;color:var(--fg-2)}
+.meta div{display:flex;min-width:0}
+.meta dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.meta .mono{display:inline-block}
+.targets{display:block;max-width:min(100%,42ch);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.open-build{font-weight:600}
+#detail-hint{margin:6px 0 0}
+#detail-hint:empty,#source:empty{display:none}
+#elapsed{text-align:right;white-space:nowrap}
+#elapsed strong{display:block;font-size:22px;line-height:1.25;letter-spacing:-.04em}
+.single #elapsed strong{font-size:24px}
+.status,.phase-line,.facets,.facet{display:flex;flex-wrap:wrap;align-items:center}
+.status{gap:8px 22px;margin:8px 0 14px;font-size:13px}
+.phase-line{gap:6px 10px}
+.phase-name{font-weight:700;padding:2px 8px;background:#e2ebf3;border-radius:16px}
+.phase-name.tone-good{background:var(--green-wash)}
+.phase-name.tone-active{background:var(--accent-wash)}
+.phase-name.tone-bad{background:var(--red-wash)}
+#phase-time{color:var(--fg-2)}
+.phase-detail:not(:empty),.build-result{width:100%;margin:0;order:1}
+.phase-detail:empty{display:none}
+.phase-detail p{margin:0}
+.phase-detail .waiting{font-weight:600}
+.facets{gap:8px 20px}
+.facet{gap:4px 7px;max-width:78ch}
+.facet h3{margin:0;font-weight:500;letter-spacing:0;color:var(--fg-2);font-size:inherit}
+.facet-value{margin:0;font-weight:650}
+.facet-note{width:100%;margin:0}
+.facet.attention{background:var(--amber-wash);padding:8px 12px;border-radius:6px}
+.track-steps{list-style:none;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:12px 0 0;padding:0}
+.track-steps li{padding-top:5px;border-top:3px solid var(--line-soft);font-size:12px;line-height:1.3;color:var(--fg-2)}
+.track-steps li.done{border-top-color:var(--fg-2);color:var(--fg)}
+.track-steps li.current{border-top-color:var(--accent);color:var(--accent);font-weight:600}
+.track-steps li.unrecorded{border-top-style:dashed}
+.workspace:not(.single) .track-steps{display:none}
+/* The comparison uses the same marks for the two coordinator roles and their hosts. */
+#distribution{border-block:1px solid var(--line);padding:12px 0 8px}
+#distribution .panel-head{justify-content:start;margin-bottom:6px;gap:4px 14px}
+#distribution-title{font-size:17px}
+#snapshot{margin-left:auto;font-size:13px;font-weight:600}
+.breakdown,#shares,.share{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 20px}
+.breakdown{font-size:13px;padding-bottom:5px}
+#distribution-total{font-size:16px}
+.on-head{--role:var(--head)}
+.on-workers{--role:var(--workers)}
+.unclassified{--role:var(--unknown)}
+.share{gap:5px}
+.share span:first-child::before{content:'';display:inline-block;width:8px;height:8px;margin-right:5px;background:var(--role);border-radius:2px}
+#comparison{min-width:0}
+.ranking{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(0,2fr) 108px 64px;gap:14px;padding:6px 0;font-size:13px;border-bottom:1px solid var(--line-soft)}
+.live .ranking{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) 92px 104px 64px}
+.ranking>:nth-child(n+3){text-align:right;overflow-wrap:anywhere}
+.ranking.muted{font-size:12px;font-weight:600}
+#distribution-rows.folded .ranking:nth-child(n+7){display:none}
+#expand-hosts{border:0;background:none;color:var(--accent);padding:10px 0 3px;font-weight:600;font-size:13px}
+#expand-hosts:hover{text-decoration:underline}
+#distribution-rows .ranking:last-child{border-bottom:0}
+.hostname{overflow-wrap:anywhere;font-weight:600}
+.hostname small{display:inline-block;color:var(--head);margin-left:8px}
+.bar-track{background:var(--fog);border-radius:4px;overflow:hidden}
+.bar-track::before{content:'';display:block;height:8px;width:calc(var(--fraction)*100%);background:var(--role);border-radius:inherit}
+.ranking .slots{display:flex;white-space:normal;overflow-wrap:anywhere}
+.ranking .meter.bar{min-width:20px;flex:1}
+.ranking .meter.bar i{background:var(--role)}
+.not-current .ranking .meter.bar i{background:var(--fg-2)}
+.drawer{border-bottom:1px solid var(--line);padding:10px 0}
+#cache-access summary{display:list-item}
+#cache-access summary code{font-weight:400;font-size:12px;margin-left:8px;overflow-wrap:anywhere;color:var(--fg-2)}
+#cache-access[open]>summary{margin-bottom:6px}
+#cache-access code{overflow-wrap:anywhere}
+.command{display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--fog);padding:7px 10px;margin-top:8px;font-size:13px}
+.command code{min-width:0;user-select:all}
+.command button{flex-shrink:0;font-size:12px}
+
+.drawer>summary{cursor:pointer;font-weight:650;font-size:15px}
+.drawer[open]>summary{margin-bottom:20px}
+.drawer>summary:hover{color:var(--accent)}
+.drawer .track-steps{margin-bottom:24px}
+.workspace:not(.single) #comparison{display:none}
+.workspace:not(.single) #distribution{padding:10px 0;margin-bottom:14px}
+.workspace:not(.single) .breakdown{gap:4px 14px}
+.workspace:not(.single) .status{gap:6px 14px;margin:10px 0 15px}
+.workspace:not(.single) .meta{font-size:13px}
+.timeline,.progress,.attempts,.hosts,.work,.changes{margin:0 0 24px}
+.file-diff{border:1px solid var(--line);border-radius:6px;margin:0 0 6px}
+.file-diff summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;padding:4px 10px;cursor:pointer;font-size:13px}
+.d-add{color:var(--green);background:var(--green-wash)}.d-del{color:var(--red);background:var(--red-wash)}.d-hunk{color:var(--accent)}.d-file{font-weight:600}
+.sheet{background:white;border:1px solid var(--line);border-radius:6px;padding:4px 12px 6px}
+.sheet-axis,.lane-row{display:grid;grid-template-columns:9.5rem minmax(0,1fr);gap:2px 14px;align-items:center}
+.sheet-axis .ticks{grid-area:auto;min-width:0}
+.sheet-axis{font-size:12px;color:var(--fg-2);border-bottom:1px solid var(--line-soft);padding:2px 0 4px}
+.lane-row{min-height:40px;border-bottom:1px solid var(--line-soft)}
+.lane-row:last-child{border-bottom:0}
+.lane-row .track{height:30px;margin-right:8px}
+.lane-label{font-size:13px;min-width:0;overflow-wrap:anywhere}
+.lane-label small{display:block;font-size:12px;color:var(--fg-2)}
+.readout{min-height:1.5em;margin:6px 0 0;font-size:13px;color:var(--fg-2);max-width:110ch}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;margin:8px 0 0;padding:0;list-style:none;font-size:12px;color:var(--fg-2)}
+.legend b{font-weight:600;margin-left:4px;color:var(--fg)}
+.sw{position:relative;display:inline-block;width:20px;height:10px;margin-right:6px;vertical-align:-1px}
+.slots{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.meter{position:relative;display:inline-block;flex:none;height:8px;border-radius:2px;overflow:hidden}
+.meter.cells{width:calc(var(--n)*7px - 2px);background:repeating-linear-gradient(to right,var(--line) 0 5px,transparent 5px 7px)}
+.meter.bar{width:7rem;background:var(--line-soft)}
+.meter i{position:absolute;left:0;top:0;bottom:0}
+.meter.cells i{width:max(0px,calc(var(--f)*var(--n)*7px - 2px));background:repeating-linear-gradient(to right,var(--accent) 0 5px,transparent 5px 7px)}
+.meter.bar i{width:calc(var(--f)*100%);background:var(--accent)}
+.meter.unknown{background:repeating-linear-gradient(to right,var(--line) 0 2px,transparent 2px 4px)}
+.not-current .meter.cells i,.is-stale .meter.cells i{background:repeating-linear-gradient(to right,var(--fg-2) 0 5px,transparent 5px 7px)}
+.not-current .meter.bar i,.is-stale .meter.bar i{background:var(--fg-2)}
+.attempts td{white-space:nowrap}
+.cluster .role{margin-left:8px;font-weight:400;font-size:12px;color:var(--fg-2)}
+.cluster .revision{display:block;font-weight:400;font-size:12px;color:var(--fg-2)}
+.cluster .builds{min-width:14rem;max-width:420px}
+.cluster .compact-label{display:none}
+#cluster-error{margin:6px 0 0;font-size:13px;color:var(--red)}
+.log-panel{min-width:0}.single .log-panel{margin-top:14px}
+.log-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0 0 6px}
+.log-head h3{margin:0}
+#log-info{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;font-size:13px;color:var(--fg-2)}
+.log-tools{display:flex;gap:6px;margin-left:auto}
+.log-tools .control{font-size:13px}
+pre{margin:0;padding:10px 12px;min-height:280px;height:calc(100vh - 430px);overflow:auto;background:var(--hover);border:1px solid var(--line);border-radius:6px;font:12.5px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+#log{background:#0b233c;color:#e0f3ff;border:0;padding:12px 14px;border-radius:5px}
+.single pre{height:60vh}
+#log.finished{height:auto;min-height:0;max-height:60vh}
+#follow[aria-pressed=true]{color:var(--accent);border-color:#9ac8e2}
+.log-tools .control{padding:4px 10px}
+.file-diff summary{overflow-wrap:anywhere}
+.file-diff pre.diff{height:auto;min-height:0;max-height:70vh;border:0;border-top:1px solid var(--line);border-radius:0 0 6px 6px;white-space:pre;overflow-wrap:normal}
+.is-stale .phase-name,.is-stale #phase-time,.is-stale .facet-value,.is-stale tbody{color:var(--fg-2)}
+@media(forced-colors:active){.span::before,.sw::before,.mark,.meter{border:1px solid CanvasText}}
+@media(max-width:1199px){#requests{max-height:420px}pre{height:60vh}}
+@media(max-width:960px){
+ .mast{gap:6px 22px}
+ .mast-status{margin:0 0 9px;width:100%;justify-content:space-between}
+ .mast-status:not(:has(>:not([hidden]))){display:none}
+ .ranking{gap:10px}
+ .cluster .table-wrap{background:transparent;border:0;overflow:visible}
+ .cluster thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .cluster table,.cluster tbody{display:block}
+ .cluster tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;border:1px solid var(--line);background:white;padding:14px;border-radius:9px;margin-bottom:10px}
+ #machines td{padding:0;border:0;min-width:0;max-width:none;overflow-wrap:anywhere;white-space:normal}
+ #machines .host{font-size:16px}
+ #machines td:nth-child(n+3),#machines td[colspan]{grid-column:1/-1}
+ #machines .compact-label{display:inline-block;min-width:5.5em;color:var(--fg-2);font-size:12px}
+ #machines .load{color:var(--fg-2)}
+ #machines .meter{width:min(28vw,10rem)}
+ #machines .meter.cells:not(.unknown){background:var(--line-soft);mask:repeating-linear-gradient(90deg,#000 0 calc(100% / var(--n) - 1px),transparent 0 calc(100% / var(--n)))}
+ #machines .meter.cells i{width:calc(var(--f)*100%);background:var(--accent)}
+ .is-stale #machines .meter.cells i{background:var(--fg-2)}
+}
+@media(max-width:700px){
+ :root{--edge:14px}
+ main{padding:18px 0}
+ .mast{justify-content:space-between}
+ nav{gap:14px}
+ nav a{font-size:13px}
+ h1{font-size:22px}
+ .mast-status{font-size:12px;gap:4px 8px}
+ #detail-title,.single #detail-title{font-size:23px}
+ #elapsed strong,.single #elapsed strong{font-size:20px}
+ .meta{font-size:13px}
+ .status{gap:6px 12px;margin:10px 0 16px}
+ .facets{gap:6px 12px}
+ #distribution{padding:10px 0}
+ #distribution .panel-head{gap:4px 9px}
+ #distribution-title{font-size:16px}
+ .breakdown,#shares{gap:4px 12px}
+ #cache-access summary code{display:block;margin:3px 0 0}
+ .ranking{grid-template-columns:minmax(0,1fr) 94px 52px;gap:4px 6px}
+ .ranking>:nth-child(2){grid-area:2/1/3/4}
+ .ranking.muted{font-size:11px}
+ .ranking.muted #bar-title{font-weight:400}
+ .live .ranking{grid-template-columns:minmax(0,1fr) 50px 82px 52px}
+ .live .ranking>:nth-child(2){grid-area:2/1/3/5}
+ .ranking .bar-track::before{height:6px}
+ .cols{grid-template-columns:repeat(2,minmax(0,1fr)) minmax(78px,1.35fr) minmax(0,1fr);grid-template-areas:"label label label label" "info info info info" "queue run jobs total";padding-left:8px;gap:4px;font-size:12px}
+ .list-head .cols{font-size:11px;grid-template-areas:"queue run jobs total"}
+ .list-head .c-label,.list-head .c-info{display:none}
+ .request{position:relative}
+ .request-open{position:absolute;right:0;top:7px}
+ .open-gap{display:none}
+ .req-label{padding-right:3rem}
+ .request-id{font-size:14px}
+ .track-steps{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:10px}
+ .sheet{padding:4px 10px 6px}
+ .sheet-axis,.lane-row{grid-template-columns:minmax(0,1fr)}
+ .sheet-axis>span:first-child{display:none}
+ .lane-row{padding:4px 0}
+ .data th,.data td{padding:6px 8px}
+ .log-tools{margin-left:0}
+}
+</style>
+<header class="mast"><h1><a href="/"><svg viewBox="0 0 100 100" aria-hidden="true" width="38" height="38" fill="#65d8fa">
+<path d="M32 14C34 9 42 12 46 5Q50 0 56 5C61 10 68 2 73 8L74 13C77 18 82 13 84 18Q84 22 93 23C97 28 81 27 81 33Q79 38 72 34L62 25Q59 22 58 28C57 35 50 32 51 26C53 17 46 24 41 22Z"/>
+<path d="M4 48C2 42 8 40 7 35Q5 29 14 29C19 27 12 20 20 19C26 18 22 10 28 13L31 21C32 26 45 25 42 30C40 34 34 30 32 36C30 42 25 35 25 44C25 57 18 44 13 47Q10 48 4 48Z"/>
+<path d="M12 72C14 66 4 64 6 56Q8 49 15 54C24 59 26 48 30 54L30 63Q31 68 38 66C46 64 48 71 41 74C35 76 39 80 36 86Q34 91 29 85C20 76 21 86 17 80L18 75Z"/>
+<path d="M42 92C41 87 39 81 47 81C51 81 50 70 57 72C66 77 72 60 77 64Q77 72 90 69C96 75 81 81 78 82Q72 85 71 91C66 96 59 86 55 93Q49 99 42 92Z"/>
+</svg>Cuenca</a></h1><nav aria-label="Pages"><a id="nav-builds" href="/">Builds</a><a id="nav-hosts" href="/cluster">Hosts</a><!--public-nav--></nav><div class="mast-status"><a id="hosts-summary" href="/cluster" hidden></a><span id="health">Connecting…</span><button class="control" id="signout" type="button" hidden>Sign out</button></div></header>
+<main>
+<p id="error" role="alert" hidden></p>
+<div class="workspace" id="workspace">
+<section class="queue" id="queue" aria-labelledby="queue-title">
+<div class="panel-head"><h2 id="queue-title">Builds</h2><div class="toolbar" id="toolbar"><span class="tag" id="queue-stale" hidden>Stale</span><label class="sr" for="filter">Show</label><select id="filter"><option value="all">All requests</option><option value="active">Active and queued</option><option value="failed">Failed</option><option value="succeeded">Succeeded</option><option value="cancelled">Cancelled</option></select></div></div>
+<div id="requests"><div class="list-head" aria-hidden="true"><div class="cols"><span class="c-label">Request</span><span class="c-info">Status</span><span class="stat c-queue" title="Wait time and source preparation">Queue</span><span class="stat c-run" title="Time from placement to completion for all attempts">Build</span><span class="stat c-jobs" title="Final count of released worker assignments.">Assignments</span><span class="stat c-total">Total</span></div><span class="open-gap"></span></div><div id="rows"><p class="empty">Loading requests…</p></div></div>
+</section>
+<section class="detail" id="detail" aria-label="Selected request">
+<div class="detail-head">
+ <div class="identity"><h2 id="detail-title"></h2><dl class="meta" id="detail-meta"></dl><p class="muted" id="detail-hint"></p></div>
+ <div id="elapsed" hidden><span class="muted">Total time</span><strong id="elapsed-value"></strong></div>
+</div>
+<div id="build" hidden>
+<section class="status" id="status" aria-label="Current phase">
+ <div class="phase-line"><span class="phase-name" id="phase-name" aria-live="polite"></span><span id="phase-time"></span><span class="tag" id="status-stale" hidden>Stale</span></div>
+ <p class="build-result" id="build-result" hidden></p>
+ <div class="phase-detail" id="phase-detail"></div>
+ <div class="facets" id="facets"></div>
+</section>
+<section id="distribution" aria-labelledby="distribution-title" hidden>
+ <div class="panel-head">
+  <h3 id="distribution-title">Work distribution</h3>
+  <span id="scope" class="muted"></span><span id="snapshot"></span>
+ </div>
+ <div id="distribution-chart">
+  <div class="breakdown">
+   <div><strong id="distribution-total"></strong> <span id="distribution-unit"></span></div>
+   <div id="shares"></div>
+  </div>
+  <div id="comparison">
+   <div role="table" aria-labelledby="distribution-title">
+    <div class="ranking muted" role="row"><span role="columnheader" id="row-label"></span><span role="columnheader" id="bar-title"></span><span role="columnheader" id="worker-label" title="Registered workers" hidden>Workers</span><span role="columnheader" id="value-label"></span><span role="columnheader" id="share-label">Share</span></div>
+    <div id="distribution-rows" role="rowgroup"></div>
+   </div>
+   <button type="button" id="expand-hosts" aria-controls="distribution-rows" aria-expanded="false" hidden></button>
+  </div>
+ </div>
+ <p class="note" id="distribution-note"></p>
+</section>
+<div id="build-extra" hidden>
+<details class="drawer" id="cache-access" hidden>
+ <summary>Get cache <code id="map-path" title="Output map on the client API. Requires the request owner’s token."></code></summary>
+ <p class="note" id="cache-help"></p>
+ <div class="command"><code id="collect-command"></code><button class="control" type="button" id="copy-command">Copy</button></div>
+ <p class="note">Output map <code id="local-map"></code></p>
+</details>
+<details class="drawer" id="diagnostics"><summary>Build details</summary>
+<p id="source" class="muted"></p>
+<ol class="track-steps" id="track" aria-label="Request lifecycle"></ol>
+<section class="timeline" aria-labelledby="timeline-title"><h3 id="timeline-title">Timeline</h3>
+<div class="sheet" id="sheet" title="A dashed line marks combined steps. A question mark indicates a missing time. ● Success. ■ Failure. □ Abandoned attempt. ○ Other outcome."><div class="sheet-axis" aria-hidden="true"><span id="sheet-origin">Since arrival</span><span class="ticks" id="sheet-ticks"></span></div><div id="sheet-lanes"></div></div>
+<p class="readout" id="readout" aria-hidden="true"></p>
+<ul class="legend" id="legend" aria-label="Time per kind"></ul>
+<p class="note" id="timeline-note"></p>
+<details class="about"><summary>Timing table</summary><div class="table-wrap"><table class="data"><thead><tr><th scope="col">Lane</th><th scope="col">Phase</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Duration</th></tr></thead><tbody id="timing"></tbody></table></div></details>
+</section>
+<section class="progress" aria-labelledby="progress-title"><div class="panel-head"><h3 id="progress-title">Worker activity</h3><span class="muted" id="progress-state"></span></div><div class="table-wrap"><table class="data"><thead><tr><th scope="col">Group</th><th scope="col">Registered workers</th><th scope="col">Capacity (slots)</th><th scope="col">Assigned slots</th><th scope="col">Assignments</th></tr></thead><tbody id="progress"></tbody></table></div><p class="note" id="progress-note"></p></section>
+<section class="hosts" aria-labelledby="workers-title"><h3 id="workers-title">Hosts</h3><div class="table-wrap"><table class="data" title="Recorded slots show the allocation when each host joined. Current load and memory include all processes on the host."><thead><tr><th scope="col">Host</th><th scope="col">Role in this build</th><th scope="col">Recorded slots</th><th scope="col">Host state now</th><th scope="col">Host held / max</th><th scope="col">Host load and memory now</th></tr></thead><tbody id="workers"></tbody></table></div><p class="note" id="workers-note"></p></section>
+<section class="work" aria-labelledby="work-title" hidden><h3 id="work-title">Work by host</h3><div class="table-wrap"><table class="data" title="Transfer time includes concurrent jobs."><thead><tr><th scope="col">Host</th><th scope="col">Executed jobs</th><th scope="col" title="Inputs that the head sent to the host">From head</th><th scope="col" title="Inputs that the host fetched from other workers">From peers</th><th scope="col" title="Outputs that the head fetched from the host">To head</th><th scope="col">Transfer</th></tr></thead><tbody id="work"></tbody></table></div></section>
+<section class="attempts" aria-labelledby="attempts-title"><h3 id="attempts-title">Attempts</h3><div class="table-wrap"><table class="data"><thead><tr><th scope="col">Attempt</th><th scope="col">Head</th><th scope="col">Placed</th><th scope="col">Start sent</th><th scope="col">Confirmed</th><th scope="col">Result received</th><th scope="col">Ended</th><th scope="col">Outcome</th><th scope="col" title="Worker assignments that Cuenca released during this attempt.">Assignments</th><th scope="col">Cleanup</th></tr></thead><tbody id="attempts"></tbody></table></div></section>
+</details>
+<details class="drawer" id="patch" hidden><summary>Patch changes</summary>
+<section class="changes" id="changes" aria-labelledby="changes-title" hidden><div class="panel-head"><h3 id="changes-title">Changes against the base commit</h3><span class="muted" id="changes-state"></span></div><div id="changes-files"></div><p class="note" id="changes-note"></p></section>
+</details>
+</div>
+</div>
+<section class="log-panel" aria-label="Build log">
+<div class="log-head"><h3>Build log</h3><span id="log-info">No request selected</span><div class="log-tools"><button class="control" id="pause" type="button" aria-pressed="false">Pause</button><button class="control" id="follow" type="button" aria-pressed="true">Follow: on</button></div></div>
+<pre id="log" tabindex="0" aria-label="Build log tail"></pre>
+</section>
+</section>
+</div>
+<section class="cluster" id="cluster" aria-labelledby="cluster-title" hidden>
+<div class="panel-head"><h2 id="cluster-title">Hosts</h2><span class="tag" id="cluster-stale" hidden>Stale</span></div>
+<div class="table-wrap"><table class="data" title="Cuenca shows the higher of the reserved and registered slot counts. Load is the one-minute average for the entire host."><thead><tr><th scope="col">Host</th><th scope="col">State</th><th scope="col">Builds</th><th scope="col">Held / max slots</th><th scope="col">Free disk</th><th scope="col">Load and memory (whole host)</th></tr></thead><tbody id="machines"><tr><td colspan="6">Loading cluster status…</td></tr></tbody></table></div>
+<p id="cluster-error" role="status" hidden></p>
+</section>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+// A public link can open in a browser with a full dashboard session.
+function publicLink(){
+ if($('nav-public')&&location.pathname==='/'&&/^#build-[0-9a-f]{16}$/.test(location.hash))location.replace('/public/'+location.hash);
+}
+publicLink();
+window.addEventListener('hashchange',publicLink);
+
+// model:start
+// Pure timing and distribution model. It reads only observer fields and the given observer time.
+// It uses no DOM and no page state, so the tests run this block alone in node.
+const TERMINAL=new Set(['succeeded','failed','cancelled']);
+const pick=(map,key)=>typeof key==='string'&&Object.hasOwn(map,key)?map[key]:undefined;
+// Observer times are RFC 3339 strings. Absent, zero (year 1), impossible and malformed times are null.
+const TIME=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)(?:\.(\d{1,9}))?(Z|[+-]\d\d:\d\d)$/;
+function ms(value){
+ if(typeof value!=='string'||value.length>40)return null;
+ const m=TIME.exec(value);
+ if(!m)return null;
+ const [y,mo,d,h,mi,s]=m.slice(1,7).map(Number);
+ let offset=0;
+ if(m[8]!=='Z'){const oh=Number(m[8].slice(1,3)),om=Number(m[8].slice(4,6));if(oh>23||om>59)return null;offset=(m[8][0]==='+'?1:-1)*(oh*60+om)*60000;}
+ if(y<2000||h>23||mi>59||s>59)return null;
+ const utc=Date.UTC(y,mo-1,d,h,mi,s,Number((m[7]||'').padEnd(3,'0').slice(0,3)));
+ // Date.UTC rolls over impossible dates such as February 31; reject them.
+ const check=new Date(utc);
+ if(check.getUTCFullYear()!==y||check.getUTCMonth()!==mo-1||check.getUTCDate()!==d)return null;
+ return utc-offset;
+}
+function duration(value){
+ if(!Number.isFinite(value)||value<0)return '';
+ const s=Math.floor(value/1000),m=Math.floor(s/60),h=Math.floor(m/60);
+ if(h)return h+'h '+String(m%60).padStart(2,'0')+'m';
+ if(m)return m+'m '+String(s%60).padStart(2,'0')+'s';
+ return s+'s';
+}
+const OBSERVER_PHASES=new Set(['source_queued','preparing','queued','starting','running','collecting','finalizing','done','unknown']);
+const attemptsOf=r=>Array.isArray(r.attempts)?r.attempts.filter(a=>a&&typeof a==='object').slice(-100):[];
+const preparationOf=r=>r.preparation&&typeof r.preparation==='object'?r.preparation:null;
+const phaseOf=r=>OBSERVER_PHASES.has(r.phase)?r.phase:'unknown';
+const outcomeOf=r=>typeof r.outcome==='string'?(TERMINAL.has(r.outcome)?r.outcome:'other'):null;
+// Timeline labels for the intervals between recorded events.
+const KIND={
+ wait:'Waiting for source preparation',earlier:'Before the last preparation',prepare:'Source preparation',
+ hold:'Waiting for a head',start:'Start',build:'Setup and build',after:'After the result',tail:'Request completion'
+};
+// The kind of the request's last interval while a waiting or preparing phase keeps it open.
+const OPEN_KIND={source_queued:'wait',preparing:'prepare',queued:'hold'};
+// One request as spans between recorded boundaries, all from the controller clock. A missing
+// boundary joins its neighbours into one merged span; nothing is estimated. Only the interval
+// of an active phase runs to now. The last source preparation sits between the attempts that
+// the controller placed before it and after it.
+function courseOf(r,now){
+ const attempts=attemptsOf(r),n=attempts.length,p=phaseOf(r),o=outcomeOf(r),active=o===null&&p!=='done';
+ const prep=preparationOf(r),tries=prep&&Number.isInteger(prep.number)?prep.number:0,placed=prep?ms(prep.placed):null;
+ // gap is the kind of the interval that ends at the point.
+ const pts=[],own=[];let prepAt=null;
+ const add=(value,name,lane,gap)=>pts.push({t:ms(value),name,lane,gap,now:false})-1;
+ const addPreparation=()=>{prepAt=add(prep.placed,'Preparation placed',0,tries>1?'earlier':'wait');add(prep.ended,'Preparation end',0,'prepare');};
+ add(r.arrival,'Arrival',0,null);
+ attempts.forEach((a,i)=>{
+  const at=ms(a.placed);
+  if(prep&&prepAt==null&&!(placed!=null&&at!=null&&at<placed))addPreparation();
+  own.push(add(a.placed,'Placement',i+1,prep&&prepAt==null?'earlier':'hold'));
+  add(a.started,'Start sent',i+1,'start');add(a.seen,'Result seen',i+1,'build');add(a.ended,'Attempt end',i+1,'after');
+ });
+ if(prep&&prepAt==null)addPreparation();
+ add(r.ended,'Request end',0,active&&pick(OPEN_KIND,p)||'tail');
+ const last=pts.length-1,notes=[];
+ if(active){
+  let known=-1;pts.forEach((x,k)=>{if(x.t!=null)known=k;});
+  const a=own[n-1],slot={preparing:prepAt!=null?prepAt+1:last,starting:n?a+1:last,running:n?a+2:last,collecting:n?a+3:last,finalizing:n?a+3:last};
+  let v=pick(slot,p);if(v===undefined)v=p==='unknown'?known+1:last;
+  v=Math.min(last,Math.max(v,known+1,0));
+  pts[v]={t:now,name:'Now',lane:pts[v].lane,gap:pts[v].gap,now:true};
+ }
+ const spans=[];let prev=-1;
+ for(let k=0;k<=last;k++){
+  const x=pts[k];if(x.t==null)continue;
+  if(prev>=0&&x.t<pts[prev].t){
+   if(x.now)x.t=pts[prev].t;
+   else{notes.push('Invalid time for '+x.name.toLowerCase()+(x.lane?' in attempt '+x.lane:'')+'.');x.t=null;continue;}
+  }
+  if(prev>=0){const parts=pts.slice(prev+1,k+1).map(y=>y.gap);spans.push({lane:parts.some(g=>!BUILD_KINDS.has(g))?0:x.lane,kind:parts.length===1?parts[0]:'merged',parts,from:pts[prev].t,to:x.t,open:x.now});}
+  prev=k;
+ }
+ const known=pts.filter(x=>x.t!=null),marks=[];
+ if(known.length&&pts[0].t==null)marks.push({lane:0,kind:'missing',at:known[0].t,text:'Arrival not recorded'});
+ attempts.forEach((a,i)=>{
+  const mine=pts.slice(own[i],own[i]+4),seen=mine.filter(x=>x.t!=null),lane=i+1;
+  if(!seen.length)return;
+  const outcome=typeof a.outcome==='string'&&a.outcome?a.outcome:null;
+  if(mine[0].t==null)marks.push({lane,kind:'missing',at:seen[0].t,text:'Placement not recorded'});
+  if(!outcome&&typeof a.build_state==='string'&&mine[2].t!=null&&!mine[2].now)marks.push({lane,kind:'result',at:mine[2].t,outcome:TERMINAL.has(a.build_state)?a.build_state:'other',text:'Build result '+a.build_state.slice(0,20)+', not final'});
+  if(mine[3].t!=null&&!mine[3].now)marks.push({lane,kind:'end',at:mine[3].t,outcome:outcome||'other',text:'Attempt '+lane+' ended'+(outcome?': '+outcome.slice(0,20):'')});
+  else if(!mine.some(x=>x.now))marks.push({lane,kind:'missing',at:seen.at(-1).t,text:'End not recorded'});
+ });
+ if(!active&&known.length){
+  if(pts[last].t!=null)marks.push({lane:0,kind:'end',at:pts[last].t,outcome:o||'other',text:'Request ended'+(o?': '+o:'')});
+  else marks.push({lane:0,kind:'missing',at:known.at(-1).t,text:'Request end not recorded'});
+ }
+ const arrival=pts[0].t,origin=known.length?known[0].t:null,stop=known.length?known.at(-1).t:null;
+ const total=arrival!=null&&(active||pts[last].t!=null)?stop-arrival:null;
+ return {active,arrival,origin,stop,extent:origin==null?0:stop-origin,total,spans,marks,notes};
+}
+// Time per kind. Open spans count to the observer time.
+function totalsOf(c){const sums={};for(const s of c.spans){const e=sums[s.kind]||(sums[s.kind]={ms:0,open:false});e.ms+=s.to-s.from;e.open=e.open||s.open;}return sums;}
+// Queue time (before a head works on the request, source preparation included) and build
+// time (from placement on a head to the attempt end, all attempts). A merged span that joins
+// both kinds makes both values unknown (null); the time after the last step counts in neither.
+const QUEUE_KINDS=new Set(['wait','earlier','prepare','hold']),BUILD_KINDS=new Set(['start','build','after']);
+function splitOf(c){
+ let queue=0,run=0,known=true;
+ for(const s of c.spans){
+  const d=s.to-s.from;
+  if(s.parts.every(k=>QUEUE_KINDS.has(k)))queue+=d;
+  else if(s.parts.every(k=>BUILD_KINDS.has(k)))run+=d;
+  else if(s.parts.some(k=>k!=='tail'))known=false;
+ }
+ return known?{queue,run}:{queue:null,run:null};
+}
+// Axis steps; the scale is a whole number of steps.
+const STEPS=[1e4,3e4,6e4,12e4,3e5,6e5,9e5,18e5,36e5,72e5,108e5,216e5,432e5,864e5,1728e5,6048e5];
+function scaleOf(range,ticks){const r=Math.max(range,1),step=STEPS.find(s=>r/s<=ticks)||Math.ceil(r/ticks/6048e5)*6048e5;return {step,max:Math.ceil(r/step)*step};}
+const count=value=>Number.isSafeInteger(value)&&value>=0?value:null;
+const HOST_FIELDS=['jobs','bytes_from_head','bytes_from_peers','bytes_to_head','transfer_ms'];
+function hostWork(a){
+ if(!a||!Array.isArray(a.hosts)||a.hosts.length>66)return null;
+ return a.hosts.every(h=>h&&HOST_FIELDS.every(f=>count(h[f])!=null))?a.hosts:null;
+}
+// Shares are fractions of the counts in this report. They never
+// use the separately reported attempt total or the number of allocated slots.
+function distributionOf(rows){
+ const amounts={head:0,workers:0,unknown:0};
+ let total=0,peak=0;
+ for(const {group,value} of rows){
+  if(count(value)==null||count(total+value)==null){
+   return {total:null,peak:null,head:null,workers:null,unknown:null,rows:rows.map(r=>({...r,share:null}))};
+  }
+  amounts[group]+=value;
+  total+=value;
+  peak=Math.max(peak,value);
+ }
+ return {total,peak,...amounts,rows:rows.map(r=>({...r,share:total?r.value/total:null}))};
+}
+function hostDistribution(a){
+ const hosts=hostWork(a);if(!hosts)return null;
+ const rows=hosts.map(h=>{
+  const name=typeof h.name==='string'&&h.name?h.name:null;
+  const group=!name||typeof a.head!=='string'||!a.head?'unknown':name===a.head?'head':'workers';
+  return {name,group,value:h.jobs};
+ });
+ const report=distributionOf(rows.sort((a,b)=>b.value-a.value));
+ return report.total==null?null:report;
+}
+const attemptEnded=(r,last)=>outcomeOf(r)!==null||!!last?.outcome||ms(last?.ended)!=null;
+// A completed attempt has its own allocation record. Even while publication
+// is pending, the current load may belong to another build.
+function showLiveHosts(r){
+ const last=r&&attemptsOf(r).at(-1);
+ return !!last&&!attemptEnded(r,last)&&!['collecting','finalizing'].includes(r.phase);
+}
+function canCollect(r){
+ return TERMINAL.has(r.outcome)&&r.patch!==true&&r.publication?.state==='published';
+}
+function cacheInfo(id,api,origin){
+ if(!/^[a-z0-9][a-z0-9-]{0,53}$/.test(id))return null;
+ const missing=[];
+ function endpoint(value,key){
+  if(typeof value==='string'&&/^https:\/\/[a-z0-9.-]+(?::[1-9][0-9]{0,4})?$/.test(value))return value;
+  missing.push(key);
+  return '"${'+key+':?}"';
+ }
+ const dir='build-'+id;
+ const command='cuenca-client --url '+endpoint(api,'CUENCA_URL')+' --cache-origin '+endpoint(origin,'CUENCA_CACHE_ORIGIN')+' collect '+id+' --output '+dir+' --cache';
+ return {dir,command,missing,local:dir+'/cache/outputs.jsonl',map:(missing.includes('CUENCA_URL')?'':api)+'/v1/repo-builds/'+id+'/cache/map'};
+}
+// model:end
+
+// The server serves this page at /, /cluster and /builds/REQUEST; the pattern matches its request ID rule.
+const route=location.pathname.match(/^\/builds\/([a-z0-9][a-z0-9-]{0,53})$/);
+const buildId=route?route[1]:null;
+const view=buildId?'build':location.pathname==='/cluster'?'cluster':'builds';
+const LOG_LIMIT=262144;
+let requests=[],selected=null,current=null,cluster=null,paused=false,follow=true,selectionVersion=0,gone=false,listView=[],readoutNode=null;
+const busy={queue:false,cluster:false,build:false,log:false};
+// Each feed keeps the browser time of its last good answer and the observer time in it.
+// Elapsed times count from the observer time, so browser clock skew does not matter.
+const feed=staleAfter=>({at:0,observed:null,failed:false,staleAfter});
+const feeds={queue:feed(15000),cluster:feed(15000),build:feed(15000),log:feed(35000)};
+const logView={id:null,shown:null,body:null,changed:null,attempt:null,truncated:false,failure:''};
+
+// Observer values reach the page only through textContent, title and aria-label, and fixed class maps.
+const text=(tag,value,cls)=>{const node=document.createElement(tag);node.textContent=value==null?'':String(value);if(cls)node.className=cls;return node;};
+const el=(tag,cls)=>{const node=document.createElement(tag);if(cls)node.className=cls;return node;};
+const TONE={good:'tone-good',bad:'tone-bad',active:'tone-active',wait:'tone-wait',warn:'tone-warn',none:'tone-none'};
+const tone=name=>pick(TONE,name)||'tone-none';
+const PHASES={
+ source_queued:['Waiting for source preparation','wait'],
+ preparing:['Preparing source','active'],
+ queued:['Waiting for a head','wait'],
+ starting:['Starting','active','The controller waits for the head to confirm the start.'],
+ running:['Running','active','The head sets up the workspaces and runs Lake.'],
+ collecting:['Collecting results','active','The controller copies the result and logs.'],
+ finalizing:['Finalizing cache','active'],
+ done:['Ended','none'],
+ unknown:['Phase unknown','none'],
+};
+const TRACK=[['source_queued','Source queue'],['preparing','Source preparation'],['queued','Placement'],['starting','Start'],['running','Workspace setup and build'],['collecting','Results'],['finalizing','Cache finalization'],['done','Ended']];
+const STEP_TEXT={done:' (passed)',current:' (current)',upcoming:' (not yet)',unrecorded:' (not recorded)'};
+// Give a reason only if it adds information to the phase label.
+const WAITING={
+ placement:'Waiting for build capacity.',
+ cache_backpressure:'The cache publication queue is full.',
+ publisher:'Waiting for the cache publisher.'
+};
+const OUTCOMES={succeeded:'Succeeded',failed:'Failed',cancelled:'Cancelled',other:'Ended'};
+const OUTCOME_TONE={succeeded:'good',failed:'bad',cancelled:'none'};
+const FAILURES={build:'Lake build',outputs:'missing outputs',infrastructure:'infrastructure',preparation:'source preparation',authorization:'access denied',other:'unknown cause'};
+const REASONS={
+ lost:'Cuenca lost contact with a worker, host or coordinator.',
+ executor:'The executor reported an error.',
+ interrupted:'The host or its service stopped the build.',
+ setup:'Setup failed on the head.',
+ killed:'A signal stopped Lake.',
+ deadline:'The build exceeded its time limit.',
+ source:'Cuenca rejected the source for this commit.',
+ revoked:'The project policy no longer permits this build.'
+};
+const PUBLICATION={
+ not_applicable:'Not applicable',preparing:'Preparing',pending:'Pending',published:'Published',
+ none:'Nothing to publish',other:'Unknown'
+};
+const CLEANUP={
+ done:['Done','Cuenca can keep the head workspace for cache publication.'],
+ reconciled:['Reconciled','The controller confirmed cleanup after the build ended.'],
+ unconfirmed:['Not confirmed','']
+};
+const HOST_TONE={available:'good',serving:'active',coordinating:'active',preparing:'active',unreachable:'bad'};
+const ATTEMPT_TONE={succeeded:'good',failed:'bad',abandoned:'bad',cancelled:'none'};
+const KIND_CLASS={wait:'k-wait',earlier:'k-earlier',prepare:'k-prepare',hold:'k-hold',start:'k-start',build:'k-build',after:'k-after',tail:'k-tail',merged:'k-merged'};
+const CAP_CLASS={succeeded:'cap-good',failed:'cap-bad',abandoned:'cap-lost',cancelled:'cap-none',other:'cap-none'};
+const LEGEND=['wait','earlier','prepare','hold','start','build','after','tail','merged'];
+
+function when(t){
+ if(t==null)return '';
+ const d=new Date(t),now=new Date();
+ const today=d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth()&&d.getDate()===now.getDate();
+ return today?d.toLocaleTimeString():d.toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+function atCell(tag,t,cls){const node=text(tag,t==null?'—':when(t),cls);if(t!=null)node.title=new Date(t).toISOString();return node;}
+const timeCell=(tag,value,cls)=>atCell(tag,ms(value),cls);
+const stateLabel=value=>typeof value==='string'&&value?value.slice(0,40).replaceAll('_',' '):'unknown';
+// Binary units, as gib: 1536 bytes is 1.5 KiB.
+function size(value){
+ if(!Number.isFinite(value)||value<0)return '—';
+ const units=['B','KiB','MiB','GiB','TiB'];let i=0;
+ while(value>=1024&&i<units.length-1){value/=1024;i++;}
+ return (i?value.toLocaleString(undefined,{maximumFractionDigits:1}):String(value))+' '+units[i];
+}
+const gib=value=>typeof value==='number'&&Number.isFinite(value)?(value/1073741824).toLocaleString(undefined,{maximumFractionDigits:1})+' GiB':'—';
+// A slot count with a meter of countable cells. The number always stands beside the meter.
+function slotCell(value,max,none,continuous=false){
+ const v=count(value),n=count(max),cell=el('td','num'),box=el('span','slots');
+ if(n!=null&&n>0){
+  const cells=n<=32&&!continuous;
+  const meter=el('span',cells?'meter cells':'meter bar');meter.setAttribute('aria-hidden','true');
+  if(cells)meter.style.setProperty('--n',String(n));
+  if(v==null)meter.classList.add('unknown');else{meter.style.setProperty('--f',String(Math.min(v,n)/n));meter.append(el('i'));}
+  box.append(meter);
+ }
+ box.append(text('span',(v==null?none||'—':String(v))+(n!=null&&none==null?' / '+n:'')));
+ cell.append(box);return cell;
+}
+// Whole-host values. A host status more than this older than the cluster answer is not current.
+const HOST_STALE=30000;
+function hostCell(m){
+ const cell=el('td','load num');
+ if(!('host' in m)){cell.append(text('span','Not available','tone-none'));return cell;}
+ const h=m.host&&typeof m.host==='object'?m.host:null;
+ if(!h){cell.append(text('span','Not reported','tone-none'));return cell;}
+ const cpus=count(h.cpus),load=typeof h.load1==='number'&&Number.isFinite(h.load1)&&h.load1>=0?h.load1:null;
+ const total=count(h.memory_total_bytes),available=count(h.memory_available_bytes);
+ cell.append(text('span','Load '+(load==null?'unknown':load.toLocaleString(undefined,{maximumFractionDigits:2}))+(cpus==null?'':' / '+cpus+(cpus===1?' CPU':' CPUs'))));
+ cell.append(text('span',available==null?'Memory unknown':gib(available)+(total==null?'':' of '+gib(total))+' memory available'));
+ const at=ms(m.observed_at),base=feeds.cluster.observed;
+ if(at==null)cell.append(text('span','Time unknown','tone-warn'));
+ else{cell.title='Host status at '+new Date(at).toISOString();if(base!=null&&base-at>HOST_STALE)cell.append(text('span','Not current: from '+when(at),'tone-warn'));}
+ return cell;
+}
+const buildLink=(id,label,cls)=>{const a=text('a',label,cls);a.href='/builds/'+encodeURIComponent(id);return a;};
+// The project's GitHub repository (the observer's request repository). The page links only the commit page in it.
+const REPOSITORY=/^https:\/\/github\.com\/[A-Za-z0-9][A-Za-z0-9-]{0,38}\/(?!\.\.?$)[A-Za-z0-9_.-]{1,100}$/;
+const COMMIT=/^[0-9a-f]{40}$/;
+function commitLink(r,label){
+ if(typeof r.commit!=='string'||!COMMIT.test(r.commit)||typeof r.repository!=='string'||!REPOSITORY.test(r.repository))return null;
+ const a=text('a',r.commit,'mono');a.href=r.repository+'/commit/'+r.commit;a.target='_blank';a.rel='noopener noreferrer';a.title=label+' on GitHub';return a;
+}
+function messageRow(value,span){const row=el('tr');const cell=text('td',value);cell.colSpan=span;row.append(cell);return row;}
+
+function received(f,value){f.at=Date.now();f.observed=ms(value&&value.updated_at);f.failed=false;}
+const stale=f=>f.at>0&&Date.now()-f.at>f.staleAfter;
+// The observer's present time, estimated from the last answer. It stops when the feed is stale.
+function observerNow(f){if(!f.at)return Date.now();const base=f.observed!=null?f.observed:f.at;return base+(stale(f)?0:Date.now()-f.at);}
+function freshness(f){if(!f.at)return f.failed?'Connection unavailable':'Connecting…';const age=Date.now()-f.at;return (f.failed?'Connection unavailable. ':'')+(stale(f)?'Last update ':'Updated ')+(age<2000?'just now':duration(age)+' ago');}
+const detailFeed=()=>view==='build'?feeds.build:view==='cluster'?feeds.cluster:feeds.queue;
+
+function statusLabel(r){
+ const p=phaseOf(r),o=outcomeOf(r);
+ if(o){const f=o==='failed'?pick(FAILURES,r.failure):undefined;return [f?'Failed: '+f:pick(OUTCOMES,o),pick(OUTCOME_TONE,o)||'none'];}
+ return [PHASES[p][0],PHASES[p][1]];
+}
+// The result of the last build while the request is not decided, as during
+// the cache finalization. It is not the request outcome.
+const BUILD_RESULTS={succeeded:'Succeeded',failed:'Failed',cancelled:'Cancelled',other:'Unknown'};
+function buildResult(r){
+ const last=attemptsOf(r).at(-1);
+ if(outcomeOf(r)!==null||!last||last.outcome||typeof last.build_state!=='string'||!last.build_state)return null;
+ return TERMINAL.has(last.build_state)?last.build_state:'other';
+}
+const PREPARATION_OUTCOMES={...OUTCOMES,abandoned:'Abandoned'};
+function preparationText(r){
+ const prep=preparationOf(r);if(!prep)return '';
+ const number=Number.isInteger(prep.number)&&prep.number>1?' '+prep.number:'';
+ const parts=['Source preparation'+number],placed=ms(prep.placed),ended=ms(prep.ended);
+ if(typeof prep.machine==='string')parts.push(prep.machine);
+ if(prep.outcome)parts.push(pick(PREPARATION_OUTCOMES,prep.outcome)||'Ended');
+ else if(ended==null&&placed!=null)parts.push('Started at '+when(placed));
+ if(prep.reused===true)parts.push('Cuenca reused the source for this commit.');
+ if(prep.reason==='source')parts.push('Cuenca rejected this commit.');
+ return parts.join(' · ');
+}
+
+// Chart rendering. Geometry goes only through CSS custom properties (fractions of the axis).
+const laneName=lane=>lane?'Attempt '+lane:'Request';
+const spanName=s=>s.kind==='merged'?'Not separated ('+s.parts.map(k=>KIND[k].toLowerCase()).join(', ')+')':KIND[s.kind];
+function sentence(s,old){
+ const end=s.open?(old?'last update':'now'):when(s.to);
+ return laneName(s.lane)+', '+spanName(s)+', '+when(s.from)+' to '+end+' ('+duration(s.to-s.from)+')';
+}
+function tickLabel(t){
+ if(!t)return '0';
+ const s=Math.round(t/1000),m=Math.floor(s/60),h=Math.floor(m/60),d=Math.floor(h/24);
+ if(d)return d+'d'+(h%24?' '+h%24+'h':'');
+ if(h)return h+'h'+(m%60?' '+m%60+'m':'');
+ if(m)return m+'m'+(s%60?' '+s%60+'s':'');
+ return s+'s';
+}
+function drawAxis(box,step,max){
+ const key=step+'/'+max;if(box.key===key)return;box.key=key;
+ const ticks=[];
+ for(let t=0;t<=max;t+=step){const tick=text('span',tickLabel(t));tick.style.setProperty('--x',(t/max).toFixed(5));ticks.push(tick);}
+ box.replaceChildren(...ticks);
+}
+function place(node,from,to,origin,scale){
+ const a=Math.min(1,Math.max(0,(from-origin)/scale));node.style.setProperty('--a',a.toFixed(5));
+ if(to!=null)node.style.setProperty('--w',Math.min(1-a,Math.max(0,(to-from)/scale)).toFixed(5));
+}
+// Builds the span and mark nodes of one lane when their kinds change, then places them.
+function syncTrack(track,spans,marks,origin,scale,focusable){
+ const sig=spans.map(s=>s.kind+(s.open?'+':'')).join()+'|'+marks.map(m=>m.kind+m.outcome).join();
+ if(track.sig!==sig){
+  track.sig=sig;
+  track.spanNodes=spans.map(s=>{const node=el(focusable?'button':'span','span '+(pick(KIND_CLASS,s.kind)||'k-merged')+(s.open?' open':''));if(focusable)node.type='button';return node;});
+  track.markNodes=marks.map(m=>{const node=el('span','mark '+(m.kind==='missing'?'missing':(m.kind==='result'?'result ':'')+(pick(CAP_CLASS,m.outcome)||'cap-none')));if(m.kind==='missing')node.textContent='?';return node;});
+  track.replaceChildren(...track.spanNodes,...track.markNodes);
+ }
+ if(origin!=null){
+  spans.forEach((s,i)=>place(track.spanNodes[i],s.from,s.to,origin,scale));
+  marks.forEach((m,i)=>{place(track.markNodes[i],m.at,null,origin,scale);track.markNodes[i].title=m.text;});
+ }
+ return track.spanNodes;
+}
+function totalsText(c,old){
+ const sums=totalsOf(c);
+ return LEGEND.filter(k=>sums[k]).map(k=>[k,k==='merged'?'Not separated':KIND[k],duration(sums[k].ms)+(sums[k].open?(old?' at the last update':' so far'):'')]);
+}
+
+// The overview: the queue, build and total time of each visible request, as numbers.
+function setNumber(node,value){if(node.textContent!==value)node.textContent=value;}
+function layoutList(){
+ if(view!=='builds')return;
+ const now=observerNow(feeds.queue),old=stale(feeds.queue);
+ for(const v of listView){
+  const c=courseOf(v.r,now),split=splitOf(c);
+  setNumber(v.queue,split.queue?duration(split.queue):'—');
+  setNumber(v.run,split.run?duration(split.run):'—');
+  const value=c.total!=null?duration(c.total):c.arrival!=null&&c.stop!=null&&!c.active?'≥ '+duration(c.stop-c.arrival):'—';
+  setNumber(v.total,value);
+  const note=c.total==null?(c.arrival==null?' (arrival not recorded)':' (end not recorded)'):c.active?(old?' at the last update':' so far'):'';
+  v.b.title=['Total '+(value==='—'?'unknown':value)+note].concat(totalsText(c,old).map(([,name,d])=>name+' '+d)).join('. ')+'.';
+ }
+}
+
+function error(message){$('error').textContent=message;$('error').hidden=!message;}
+async function get(path){const res=await fetch(path,{cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(35000)});if(!res.ok){const e=new Error(res.status===401?'Authentication expired. Reload this page to sign in.':res.status===404?'Request not found.':'Cannot reach the build observer.');e.status=res.status;throw e;}return await res.json();}
+
+function attemptLink(attempt){const m=/^([a-z0-9][a-z0-9-]{0,53})-a\d{1,3}$/.exec(attempt);return m?buildLink(m[1],attempt):text('span',attempt);}
+const machinesOf=value=>value.machines.slice(0,64).filter(m=>m&&typeof m==='object');
+// The host count by state in the page header, on the build pages.
+function renderSummary(value){
+ const states=new Map();
+ for(const m of machinesOf(value)){const known=typeof m.state==='string'&&Object.hasOwn(HOST_TONE,m.state)?m.state:'other';states.set(known,(states.get(known)||0)+1);}
+ const hosts=[...states.values()].reduce((a,b)=>a+b,0),summary=$('hosts-summary');
+ summary.textContent=hosts+(hosts===1?' host: ':' hosts: ')+[...states].map(([s,c])=>c+' '+(s==='other'?'in another state':s)).join(', ');
+ summary.classList.toggle('tone-bad',states.has('unreachable'));summary.hidden=!hosts||view==='cluster';
+}
+function renderCluster(value){
+ const rows=[];
+ for(const m of machinesOf(value)){
+  const row=el('tr');const host=text('td',typeof m.name==='string'?m.name:'Unknown host','host');
+  if(typeof m.role==='string')host.append(text('span',m.role,'role'));
+  if(typeof m.revision==='string')host.append(text('span',m.revision.slice(0,12),'revision mono'));
+  const attempts=Array.isArray(m.attempts)?m.attempts.filter(s=>typeof s==='string').slice(0,32):[];
+  const builds=el('td','builds');
+  if(attempts.length)attempts.forEach((s,i)=>{if(i)builds.append(', ');builds.append(attemptLink(s));});else builds.textContent='—';
+  const state=text('td',stateLabel(m.state),tone(pick(HOST_TONE,m.state)));if(typeof m.error==='string')state.title=m.error;
+  const disk=gib(m.free_bytes)+(typeof m.total_bytes==='number'?' / '+gib(m.total_bytes):'');
+  const slots=slotCell(m.allocated_slots,m.max_slots),space=text('td',disk,'num');
+  for(const [cell,label] of [[builds,'Builds'],[slots,'Slots held'],[space,'Free disk']]){
+   const caption=text('span',label,'compact-label');caption.setAttribute('aria-hidden','true');cell.prepend(caption);
+  }
+  row.append(host,state,builds,slots,space,hostCell(m));rows.push(row);
+ }
+ if(!rows.length)rows.push(messageRow('No hosts are registered.',6));
+ $('machines').replaceChildren(...rows);
+}
+async function loadCluster(){
+ if(busy.cluster||gone)return;
+ if(buildId&&!showLiveHosts(current))return;
+ busy.cluster=true;
+ try{
+  const value=await get('/api/cluster');
+  if(buildId&&!showLiveHosts(current))return;
+  if(!Array.isArray(value.machines))throw new Error('The observer returned invalid cluster status.');
+  cluster=value;received(feeds.cluster,value);renderSummary(value);
+  if(view==='build')renderWorkers();
+  else if(view==='cluster'){renderCluster(value);const message=typeof value.error==='string'?value.error:'';$('cluster-error').textContent=message;$('cluster-error').hidden=!message;}
+ }catch(e){
+  feeds.cluster.failed=true;
+  if(view==='build')renderWorkers();
+  else if(view==='cluster'){$('cluster-error').textContent=e.message;$('cluster-error').hidden=false;if(!cluster)$('machines').replaceChildren(messageRow('Cluster status is unavailable.',6));}
+ }finally{busy.cluster=false;tick();}
+}
+
+function visible(r){const f=$('filter').value,o=outcomeOf(r);if(f==='active')return o===null;if(f==='failed'||f==='succeeded'||f==='cancelled')return o===f;return true;}
+function render(){
+ // Keep keyboard focus on the same row when the list is rebuilt.
+ const focused=document.activeElement,list=$('requests');
+ const focusId=list.contains(focused)?focused.dataset.id:null,focusOpen=!!focused&&focused.classList.contains('request-open');
+ const fragment=document.createDocumentFragment(),shown=requests.filter(visible);
+ listView=[];
+ for(const r of shown){
+  const row=el('div','request'+(selected===r.id?' selected':''));
+  const b=el('button','request-select cols');b.type='button';b.dataset.id=r.id;b.setAttribute('aria-pressed',String(selected===r.id));
+  const [label,t]=statusLabel(r);
+  const head=el('span','req-label'),sub=el('span','sub');
+  sub.append(text('span',typeof r.project==='string'?r.project:'Project unknown'));
+  if(typeof r.commit==='string')sub.append(text('span',r.commit.slice(0,10),'mono'));
+  head.append(text('span',r.id,'request-id'),sub);
+  const info=el('span','info'),meta=el('span','sub');
+  info.append(text('span',label,'request-phase '+tone(t)),meta);
+  const attempts=attemptsOf(r),last=attempts.at(-1);
+  if(ms(r.arrival)!=null)meta.append(timeCell('span',r.arrival));
+  if(attempts.length>1)meta.append(text('span',attempts.length+' attempts'));
+  const build=buildResult(r);if(build)meta.append(text('span','Build result: '+BUILD_RESULTS[build].toLowerCase(),tone(pick(OUTCOME_TONE,build))));
+  const queue=el('span','stat c-queue'),run=el('span','stat c-run'),total=el('span','stat c-total');
+  const jobs=text('span',last&&Number.isInteger(last.jobs)?last.jobs.toLocaleString():'—','stat c-jobs');
+  jobs.prepend(text('span','Assignments: ','sr'));
+  b.append(head,info,queue,run,jobs,total);b.onclick=()=>choose(r.id);
+  const open=buildLink(r.id,'Open','request-open');open.dataset.id=r.id;open.setAttribute('aria-label','Open build '+r.id);
+  row.append(b,open);fragment.append(row);
+  listView.push({r,b,queue,run,total});
+ }
+ if(!shown.length)fragment.append(text('p','No requests match this view.','empty'));
+ $('rows').replaceChildren(fragment);
+ layoutList();
+ if(focusId){const target=list.querySelector((focusOpen?'.request-open':'.request-select')+'[data-id="'+CSS.escape(focusId)+'"]');if(target)target.focus({preventScroll:true});}
+ const r=requests.find(item=>item.id===selected);if(r)renderRequest(r);
+}
+// The overview keeps its selection in the history entry, so reload and Back restore it.
+function choose(id){
+ if(selected===id)return;
+ selected=id;selectionVersion++;history.replaceState({selected:id},'');
+ Object.assign(logView,{id:null,shown:null,body:null,changed:null,attempt:null,truncated:false,failure:''});Object.assign(feeds.log,{at:0,observed:null,failed:false});
+ $('log').textContent='Loading log…';render();tick();loadLog();
+}
+async function loadQueue(){
+ if(busy.queue)return;busy.queue=true;
+ try{
+  const value=await get('/api/queue');
+  if(!Array.isArray(value.requests))throw new Error('The observer returned an invalid queue.');
+  requests=value.requests.filter(r=>r&&typeof r==='object'&&typeof r.id==='string').slice(0,200);
+  received(feeds.queue,value);render();error(typeof value.error==='string'?value.error:'');
+  const saved=history.state?.selected;
+  if(!selected&&requests.length)choose(requests.some(r=>r.id===saved)?saved:(requests.find(r=>outcomeOf(r)===null)||requests[0]).id);
+ }catch(e){feeds.queue.failed=true;error(e.message);}
+ finally{busy.queue=false;tick();}
+}
+
+function renderRequest(r){
+ const wasLive=showLiveHosts(current);
+ current=r;
+ const title=$('detail-title');
+ const project=typeof r.project==='string'&&r.project?r.project:r.id;
+ if(buildId)setNumber(title,project);
+ else if(title.firstElementChild?.textContent!==project||title.dataset.id!==r.id){
+  title.replaceChildren(buildLink(r.id,project));title.dataset.id=r.id;
+ }
+ $('detail-hint').hidden=true;
+ const meta=document.createDocumentFragment();
+ // The values carry no visible labels; the terms stay for screen readers and as the tooltip.
+ const item=(label,value,cls,node)=>{const d=el('div'),dd=node?el('dd'):text('dd',value||'—',cls);if(node)dd.append(node);dd.title=label;d.append(text('dt',label,'sr'),dd);meta.append(d);};
+ const targets=Array.isArray(r.targets)?r.targets.filter(t=>typeof t==='string'):[];
+ // A patch build builds local changes on its commit, the base.
+ const commitLabel=r.patch===true?'Base commit':'Commit';
+ if(project!==r.id)item('Request',r.id);
+ const commit=typeof r.commit==='string'&&COMMIT.test(r.commit)?commitLink(r,commitLabel)||el('span','mono'):null;
+ if(commit){
+  commit.title=(commit.title||commitLabel)+' · '+r.commit;
+  commit.textContent=(r.patch===true?'Base ':'')+r.commit.slice(0,10);
+ }
+ item(commitLabel,typeof r.commit==='string'?r.commit:'','mono',commit);
+ if(r.patch===true)item('Source','Patch build');
+ if(targets.length&&!(targets.length===1&&targets[0]===r.project)){
+  const full=targets.slice(0,20).join(', ')+(targets.length>20?' and '+(targets.length-20)+' more':'');
+  const list=text('span',full,'targets');list.title=full;item('Targets',null,null,list);
+ }
+ if(!buildId)item('Build page',null,null,buildLink(r.id,outcomeOf(r)===null?'View live build':'View build','open-build'));
+ $('detail-meta').replaceChildren(meta);
+ renderStatus(r);
+ const active=outcomeOf(r)===null,last=attemptsOf(r).at(-1),pub=r.publication;
+ const facets=[];
+ if(!active||pub?.state||pub?.problem||pub?.recovery_required)facets.push(cacheFacet(r));
+ if(!active||last&&(cleanupOf(last)!=null||last.cleanup_deferred_hosts>0))facets.push(cleanupFacet(r));
+ $('facets').replaceChildren(...facets);
+ $('facets').hidden=!facets.length;
+ $('log').classList.toggle('finished',!active);
+ document.querySelector('.log-tools').hidden=!active;
+ if(!active&&paused)$('pause').click();
+ if(buildId){
+  const live=showLiveHosts(r);
+  if(!live)$('hosts-summary').hidden=true;
+  if(live&&!wasLive)loadCluster();
+  renderTimeline(r,true);renderProgress(r);renderWorkers();renderWork(r);renderAttempts(r);showChanges(r);
+  renderCache(r);
+ }
+ renderDistribution(r);
+ $('build').hidden=false;
+}
+function renderStatus(r){
+ const p=phaseOf(r),o=outcomeOf(r),attempts=attemptsOf(r);
+ const [label,t]=statusLabel(r);
+ const name=$('phase-name');if(name.textContent!==label)name.textContent=label;name.className='phase-name '+tone(t);
+ const build=buildResult(r),box=$('build-result');
+ box.hidden=!build;
+ if(build)box.replaceChildren(text('span','Last build result: ','label'),text('span',BUILD_RESULTS[build],tone(pick(OUTCOME_TONE,build))),text('span','. Request outcome pending.','label'));
+ const lines=[];
+ if(o==='failed'){
+  const reason=pick(REASONS,r.failure_reason)||'';
+  const retry=r.retryable===true?'Submit a new request to retry.':'';
+  if(reason||retry)lines.push(text('p',[reason,retry].filter(Boolean).join(' '),'tone-bad'));
+ }
+ const waiting=pick(WAITING,r.waiting);if(waiting)lines.push(text('p',waiting,'waiting'));
+ // The phase explanation is the tooltip of the phase name.
+ name.title=o===null?(PHASES[p][2]||''):'';
+ if(buildId)$('source').textContent=preparationText(r);
+ if(o===null&&p==='queued'&&attempts.length)lines.push(text('p','Waiting for attempt '+(attempts.length+1)+'.'));
+ if(o===null&&r.cancel_requested===true)lines.push(text('p','Cancellation requested.','waiting'));
+ $('phase-detail').replaceChildren(...lines);
+ $('track').replaceChildren(...trackStates(r,p).map((state,i)=>{const li=text('li',TRACK[i][1],state);li.append(text('span',STEP_TEXT[state],'sr'));if(state==='current')li.setAttribute('aria-current','step');return li;}));
+}
+function trackStates(r,p){
+ const index=TRACK.findIndex(([key])=>key===p);
+ if(p!=='done')return TRACK.map((_,i)=>index<0?'upcoming':i<index?'done':i===index?'current':'upcoming');
+ // An ended request: mark the steps that the records show.
+ const attempts=attemptsOf(r),last=attempts.at(-1),prep=preparationOf(r);
+ const pub=r.publication&&typeof r.publication==='object'?r.publication:null;
+ const reached=[true,!!prep&&ms(prep.placed)!=null,
+  attempts.some(a=>ms(a.placed)!=null),
+  !!last&&ms(last.placed)!=null,
+  !!last&&last.confirmed===true,
+  !!last&&ms(last.seen)!=null,
+  !!pub&&(['preparing','pending','published'].includes(pub.state)||ms(pub.deferred_at)!=null)];
+ return TRACK.map((_,i)=>i===TRACK.length-1?'current':reached[i]?'done':'unrecorded');
+}
+function phaseTime(){
+ const r=current;if(!r)return '';
+ const f=detailFeed(),p=phaseOf(r),since=ms(r.phase_since);
+ if(p==='done'){const end=since!=null?since:ms(r.ended);return end!=null?'at '+when(end):'';}
+ const now=observerNow(f);
+ if(since!=null)return 'for '+duration(Math.max(0,now-since))+(stale(f)?' at the last update':'');
+ const arrived=ms(r.arrival);
+ return 'Duration not recorded.'+(arrived!=null?' Arrived '+duration(Math.max(0,now-arrived))+' ago.':'');
+}
+
+// Notes stay visible only for a failure or a state that needs attention; otherwise they are the tooltip.
+function facet(label,value,notes,toneName,attention){
+ const box=el('div','facet'+(attention?' attention':''));
+ box.append(text('h3',label),text('p',value,'facet-value '+tone(toneName)));
+ const shown=notes.filter(Boolean);
+ if(attention||toneName==='bad'||toneName==='warn')for(const note of shown)box.append(text('p',note,'facet-note'));
+ else box.title=shown.join(' ');
+ return box;
+}
+// Use only the validated request ID from the route and explicitly configured
+// client origins. No log, target, project name or observer URL enters the shell.
+let clientSettings={};
+function renderCache(r){
+ const panel=$('cache-access');
+ panel.hidden=!canCollect(r);
+ if(panel.hidden)return;
+ const hints=clientSettings.cache_origins;
+ const origin=hints&&Object.hasOwn(hints,r.project)?hints[r.project]:null;
+ const info=cacheInfo(buildId,clientSettings.client_origin,origin);
+ setNumber($('map-path'),info.map);
+ setNumber($('collect-command'),info.command);
+ setNumber($('local-map'),info.local);
+ const help=['Use the request owner’s credentials and a new output directory.'];
+ if(info.missing.includes('CUENCA_URL'))help.push('Set CUENCA_URL to the client API origin.');
+ if(info.missing.includes('CUENCA_CACHE_ORIGIN'))help.push('Set CUENCA_CACHE_ORIGIN to the object download origin.');
+ if(r.outcome==='failed')help.push('The client saves successful outputs and returns the build’s exit code.');
+ setNumber($('cache-help'),help.join(' '));
+}
+$('copy-command').onclick=async()=>{
+ const button=$('copy-command');
+ try{await navigator.clipboard.writeText($('collect-command').textContent);button.textContent='Copied';}
+ catch{const range=document.createRange();range.selectNodeContents($('collect-command'));const selection=getSelection();selection.removeAllRanges();selection.addRange(range);button.textContent='Selected';}
+ setTimeout(()=>{button.textContent='Copy';},2000);
+};
+function cacheFacet(r){
+ const o=outcomeOf(r);
+ const pub=r.publication&&typeof r.publication==='object'?r.publication:null;
+ if(!pub)return facet('Cache publication','Not started',[],'none');
+ const notes=[];
+ const value=pick(PUBLICATION,pub.state)||(o===null?'Pending':'Not reported');
+ const deadline=ms(pub.deadline),deferred=ms(pub.deferred_at);
+ if((pub.state==='preparing'||pub.state==='pending')&&deadline!=null&&deferred==null)notes.push(deadline>observerNow(detailFeed())?'After '+when(deadline)+', Cuenca can publish the cache in the background.':'The wait for publication ended. Cuenca must confirm cleanup.');
+ if(deferred!=null)notes.push('Cuenca continued publication after '+when(deferred)+'.');
+ if(pub.state==='published'&&o==='failed')notes.push('The cache contains outputs from successful steps.');
+ if(pub.problem===true)notes.push('The last attempt to prepare or publish the cache failed.');
+ if(pub.recovery_required===true)notes.push('Cuenca reserved the head for recovery.');
+ const attention=pub.problem===true||pub.recovery_required===true;
+ const t=attention?'warn':pub.state==='published'?'good':pub.state==='preparing'||pub.state==='pending'?'active':'none';
+ return facet('Cache publication',value,notes,t,attention);
+}
+function cleanupOf(a){return a.cleanup_state!==undefined?a.cleanup_state:a.cleanup===true?'done':a.cleanup===false?'unconfirmed':null;}
+function cleanupFacet(r){
+ const attempts=attemptsOf(r),last=attempts.at(-1);
+ if(!last)return facet('Cleanup','Not started',[],'none');
+ const state=cleanupOf(last),entry=pick(CLEANUP,state),notes=[];
+ let value;
+ if(entry){value=entry[0];notes.push(entry[1]);}
+ else if(!last.outcome&&outcomeOf(r)===null){value='Pending';}
+ else{value='Not reported';}
+ const deferred=Number.isInteger(last.cleanup_deferred_hosts)?last.cleanup_deferred_hosts:0;
+ if(deferred>0)notes.push('Cuenca deferred release of '+deferred+(deferred===1?' host':' hosts')+'. Current release status unknown.');
+ if(attempts.length>1)notes.push('Attempt '+attempts.length+'.');
+ return facet('Cleanup',value,notes,state==='done'||state==='reconciled'?'good':'none',deferred>0);
+}
+
+// The build page timeline: one lane for the request and one per attempt (the last 8),
+// on an axis of time since the arrival. full also rebuilds the notes and the timing table.
+function renderTimeline(r,full){
+ const f=feeds.build,old=stale(f),c=courseOf(r,observerNow(f)),attempts=attemptsOf(r),n=attempts.length;
+ const {step,max}=scaleOf(c.extent,window.innerWidth<=520?3:6);
+ const first=Math.max(1,n-7),lanes=[0];for(let i=first;i<=n;i++)lanes.push(i);
+ const box=$('sheet-lanes'),key=lanes.map(i=>i?String(attempts[i-1].name)+'/'+String(attempts[i-1].head):'request').join('|');
+ if(box.key!==key){
+  box.key=key;
+  box.replaceChildren(...lanes.map(i=>{
+   const row=el('div','lane-row'),label=el('span','lane-label');label.append(text('span',laneName(i)));
+   if(i&&typeof attempts[i-1].head==='string')label.append(text('small',attempts[i-1].head));
+   row.append(label,el('span','track'));return row;
+  }));
+ }
+ $('sheet').style.setProperty('--step',(step/max).toFixed(5));
+ drawAxis($('sheet-ticks'),step,max);
+ [...box.children].forEach((row,j)=>{
+  const lane=lanes[j],spans=c.spans.filter(s=>s.lane===lane),marks=c.marks.filter(m=>m.lane===lane),track=row.lastChild;
+  const nodes=syncTrack(track,spans,marks,c.origin,max,true);
+  spans.forEach((s,i)=>{const t=sentence(s,old);if(nodes[i].title!==t){nodes[i].title=t;nodes[i].setAttribute('aria-label',t);}});
+  track.classList.toggle('empty',!spans.length&&!marks.length);
+ });
+ $('readout').textContent=readoutNode&&readoutNode.isConnected?readoutNode.title:'';
+ $('legend').replaceChildren(...totalsText(c,old).map(([k,name,d])=>{const li=el('li');li.append(el('span','sw '+pick(KIND_CLASS,k)),text('span',name),text('b',d));return li;}));
+ if(!full)return;
+ $('sheet-origin').title=c.arrival!=null?'Arrival at '+when(c.arrival):c.origin!=null?'First record at '+when(c.origin):'';
+ const notes=c.notes.slice();
+ if(c.arrival==null&&c.origin!=null)notes.push('Arrival time unknown. The chart starts at the first recorded time.');
+ if(first>1)notes.push('Last 8 attempts. Open the timing table for all '+n+'.');
+ $('timeline-note').textContent=notes.join(' ');
+ const rows=c.spans.map(s=>{const row=el('tr');row.append(text('td',laneName(s.lane)),text('td',spanName(s)),atCell('td',s.from,'num'),s.open?text('td',old?'Last update':'Now','num'):atCell('td',s.to,'num'),text('td',duration(s.to-s.from)+(s.open?' so far':''),'num'));return row;});
+ for(const m of c.marks)if(m.kind==='missing'){const row=el('tr');row.append(text('td',laneName(m.lane)),text('td',m.text),atCell('td',m.at,'num'),text('td','—','num'),text('td','Unknown','num'));rows.push(row);}
+ if(!rows.length)rows.push(messageRow('No times recorded.',5));
+ $('timing').replaceChildren(...rows);
+}
+function showReadout(e){const node=e.target;if(node instanceof Element&&node.classList.contains('span')){readoutNode=node;$('readout').textContent=node.title;}}
+$('sheet').addEventListener('focusin',showReadout);
+$('sheet').addEventListener('mouseover',showReadout);
+
+function hostRow(name,role,slots,byName){
+ const row=el('tr'),known=typeof name==='string'?byName?.get(name):undefined;
+ row.append(text('td',typeof name==='string'?name:'Unlisted host','host'),text('td',role),text('td',Number.isInteger(slots)?String(slots):'—','num'));
+ if(!byName)return row;
+ if(known)row.append(text('td',stateLabel(known.state),tone(pick(HOST_TONE,known.state))),slotCell(known.allocated_slots,known.max_slots),hostCell(known));
+ else row.append(text('td',typeof name==='string'&&cluster?'Not in host status':'—','tone-none'),text('td','—','num'),text('td','—','num'));
+ return row;
+}
+const HOST_NOTE=$('workers').closest('table').title;
+function renderWorkers(){
+ const r=current;if(!r||!buildId)return;
+ const last=attemptsOf(r).at(-1);
+ const live=showLiveHosts(r),table=$('workers').closest('table');
+ const machines=live&&cluster?machinesOf(cluster):[];
+ const byName=live?new Map(machines.filter(m=>typeof m.name==='string').map(m=>[m.name,m])):null;
+ const section=table.closest('section');
+ section.hidden=!last||(!live&&!('workers' in last)&&!last.head);
+ for(const th of [...table.tHead.rows[0].cells].slice(3))th.hidden=!live;
+ $('workers-title').textContent=live?'Hosts':'Recorded allocation';
+ table.title=live?HOST_NOTE:'Slots recorded at placement or when the worker joined.';
+ const rows=[];
+ if(last&&('workers' in last||!live)){
+  rows.push(hostRow(last.head,'Head',last.head_slots,byName));
+  if(Array.isArray(last.workers)){
+   const list=last.workers.slice(0,64),late=Number.isInteger(last.late_workers)?last.late_workers:0;
+   list.forEach((w,i)=>{const worker=w&&typeof w==='object'?w:{};rows.push(hostRow(worker.name,i>=list.length-late?'Late worker':'Worker',worker.slots,byName));});
+  }else rows.push(messageRow('Worker list unavailable.',live?6:3));
+ }else if(last){
+  // An observer without attempt hosts: show the hosts that report this attempt now.
+  const hosts=machines.filter(m=>Array.isArray(m.attempts)&&m.attempts.includes(last.name));
+  for(const m of hosts)rows.push(hostRow(m.name,m.role==='head'?'Head':'Worker',undefined,byName));
+  if(!hosts.length)rows.push(messageRow(cluster?'Host assignment unknown.':'Loading host status…',6));
+ }
+ $('workers').replaceChildren(...rows);
+ const notes=[];
+ if(live&&(feeds.cluster.failed||stale(feeds.cluster)))notes.push('Host status may be out of date.');
+ $('workers-note').textContent=notes.join(' ');
+ section.classList.toggle('is-stale',live&&stale(feeds.cluster));
+}
+// Coordinator counts of the last attempt, from the head's snapshot (/v1/request only).
+// assigned counts slots from assignment to release, with input and output transfer.
+// jobs_done counts released assignments, including retries. Neither value measures CPU use.
+const PROGRESS_GROUPS=[['head','Head'],['workers','Other workers']];
+const PROGRESS_FIELDS=['workers','capacity','assigned','jobs_done'];
+const PROGRESS_STATE={current:['Current','active'],stale:['Last known values','warn'],unknown:['Freshness unknown','warn'],final:['Final snapshot','none'],missing:['No snapshot now','warn'],ended:['Ended','none'],unavailable:['Not available','none'],unstarted:['Not started','none'],unreported:['Not reported','none']};
+const PROGRESS_NOTE='Workers hold slots during execution and file transfers. Slot counts do not measure CPU use. Assignments include compilation and archive creation.';
+// The displayed label. A current or unknown snapshot becomes last known when the build feed failed
+// or aged out, even without a new answer. Final and ended states do not change.
+const progressState=(base,f)=>(base==='current'||base==='unknown')&&(f.failed||stale(f))?'stale':base;
+// The highest jobs_done per group that this page saw for one attempt. A later lower or
+// missing count does not replace it, so completed work never shows as zero after workers leave.
+const jobsSeen={attempt:null,head:null,workers:null};
+const keepJobs=(key,reported)=>{if(reported!=null&&(jobsSeen[key]==null||reported>jobsSeen[key]))jobsSeen[key]=reported;return jobsSeen[key];};
+const progressView={base:null,notes:[],retained:false};
+// Called after each answer and once a second from tick().
+function showProgressState(){
+ const base=progressView.base;if(!base)return;
+ const key=progressState(base,feeds.build),late=['current','unknown','stale','missing'].includes(base)&&(feeds.build.failed||stale(feeds.build));
+ const badge=$('progress-state');badge.textContent=PROGRESS_STATE[key][0];badge.className=tone(PROGRESS_STATE[key][1]);
+ // Assigned slots are current only in a current snapshot; the meters turn grey otherwise.
+ $('progress').closest('section').classList.toggle('not-current',key!=='current');
+ // The state label says how current the counts are; its tooltip has the details.
+ badge.title=progressView.notes.join(' ');
+ if($('distribution').classList.contains('live')){
+  $('distribution').classList.toggle('not-current',key!=='current');
+  $('snapshot').textContent=badge.textContent;
+  $('snapshot').className=tone(PROGRESS_STATE[key][1]);
+  $('snapshot').title=badge.title;
+ }
+ $('progress-note').textContent=late?'Counts may be out of date.':'';
+}
+const countCell=v=>text('td',v==null?'Unknown':String(v),v==null?'num tone-none':'num');
+function renderProgress(r){
+ const last=attemptsOf(r).at(-1),rows=[],notes=[];
+ const ended=attemptEnded(r,last);
+ $('progress').closest('section').hidden=!showLiveHosts(r);
+ const attempt=last&&typeof last.name==='string'?last.name:null;
+ if(!attempt||jobsSeen.attempt!==attempt)Object.assign(jobsSeen,{attempt,head:null,workers:null});
+ const p=r.progress&&typeof r.progress==='object'?r.progress:null;
+ let state=null,lowered=false;
+ if(!('progress' in r)){state='unavailable';rows.push(messageRow('Not reported.',5));}
+ else if(!last){state='unstarted';rows.push(messageRow('No attempt yet.',5));}
+ else if(!p&&jobsSeen.head==null&&jobsSeen.workers==null){state=ended?'ended':'unreported';rows.push(messageRow(ended?'No counts.':'No snapshot yet.',5));}
+ else{
+  const totals=[0,0,0,0];
+  const cells=values=>values.map((v,i)=>i===2?slotCell(v,values[1],v==null?'Unknown':String(v)):countCell(v));
+  for(const [key,label] of PROGRESS_GROUPS){
+   const g=p&&p[key]&&typeof p[key]==='object'?p[key]:null;
+   const values=PROGRESS_FIELDS.map(f=>g?count(g[f]):null);
+   const reported=values[3];
+   values[3]=keepJobs(key,reported);
+   if(values[3]!=null&&reported!==values[3])lowered=true;
+   values.forEach((v,i)=>{totals[i]=totals[i]==null||v==null?null:count(totals[i]+v);});
+   const row=el('tr');row.append(text('td',label,'host'),...cells(values));rows.push(row);
+  }
+  const total=el('tr','total');total.append(text('td','All workers','host'),...cells(totals));
+  rows.push(total);
+  if(!p)state=ended?'ended':'missing';
+  else{
+   state=ended?'final':p.stale===true?'stale':p.stale===false?'current':'unknown';
+   const at=ms(p.observed_at);
+   if(at!=null)notes.push('Snapshot at '+when(at)+' on the head.');
+   if(p.stale===true)notes.push('The snapshot time differs from the head clock by more than 10 seconds.');
+  }
+ }
+ $('progress').replaceChildren(...rows);
+ Object.assign(progressView,{base:state,notes,retained:lowered});
+ showProgressState();
+}
+// The job sums by host of the last attempt that has them (observer field hosts).
+function renderWork(r){
+ const attempts=attemptsOf(r),last=attempts.findLast(a=>hostWork(a));
+ const section=$('work').closest('section');
+ if(!last){section.hidden=true;$('work').replaceChildren();return;}
+ const cells=h=>[countCell(h.jobs),text('td',size(h.bytes_from_head),'num'),text('td',size(h.bytes_from_peers),'num'),
+  text('td',size(h.bytes_to_head),'num'),text('td',transferTime(h.transfer_ms)||'—','num')];
+ $('work-title').textContent='Work by host'+(attempts.length>1?' on attempt '+(attempts.indexOf(last)+1):'');
+ const hosts=hostWork(last),sum=Object.fromEntries(HOST_FIELDS.map(f=>[f,count(hosts.reduce((n,h)=>n+h[f],0))]));
+ const rows=hosts.map(h=>{const row=el('tr');row.append(text('td',typeof h.name==='string'?h.name:'Unlisted host','host'),...cells(h));return row;});
+ if(!rows.length)rows.push(messageRow('0 executed jobs.',6));
+ else if(rows.length>1){const total=el('tr','total');total.append(text('td','All hosts','host'),...cells(sum));rows.push(total);}
+ $('work').replaceChildren(...rows);
+ section.hidden=false;
+}
+// Compare only the latest attempt. While it runs, the coordinator reports two
+// groups, not per-host work. After it ends, the attempt may supply host sums.
+const GROUPS={head:['Head','on-head'],workers:['Other workers','on-workers'],unknown:['Unclassified','unclassified']};
+const shareText=f=>f==null?'—':f>0&&f<.001?'<0.1%':f<1&&f>.999?'>99.9%':(100*f).toLocaleString(undefined,{maximumFractionDigits:1})+'%';
+const transferTime=n=>n>0&&n<1000?n+' ms':n>=1000&&n<10000?(n/1000).toLocaleString(undefined,{maximumFractionDigits:2})+'s':duration(n);
+const amountText=n=>n==null?'—':n.toLocaleString();
+
+function drawShares(report,live){
+ const {total,rows}=report;
+ $('distribution-total').textContent=amountText(total);
+ $('shares').hidden=live;
+ if(live){$('distribution-unit').textContent=total===1?'completed assignment':'completed assignments';return;}
+ $('distribution-unit').textContent=total===1?'executed job':'executed jobs';
+ const shares=[];
+ for(const [group,[label,cls]] of Object.entries(GROUPS)){
+  const matching=rows.filter(r=>r.group===group);if(!matching.length)continue;
+  const n=report[group];
+  const row=el('div','share '+cls);
+  row.append(text('span',label),text('strong',amountText(n)),text('span',shareText(total?n/total:null),'muted'));
+  shares.push(row);
+ }
+ $('shares').replaceChildren(...shares);
+}
+function showHostRows(expanded){
+ const rows=$('distribution-rows'),button=$('expand-hosts');
+ const n=rows.childElementCount;
+ rows.classList.toggle('folded',!expanded);
+ button.setAttribute('aria-expanded',String(expanded));
+ button.hidden=n<=6;
+ button.textContent=expanded?'Show fewer':'Show all '+n+' rows';
+}
+$('expand-hosts').onclick=()=>showHostRows($('expand-hosts').getAttribute('aria-expanded')!=='true');
+function drawRanking(report,live){
+ $('row-label').textContent=live?'Group':'Host';
+ const scale=amountText(report.peak);
+ $('bar-title').textContent=live?'Assigned / registered slots':report.peak?'0 to '+scale:'';
+ $('value-label').textContent=live?'Assignments':'Executed jobs';
+ $('value-label').title=live?'Cuenca counts each assignment when it releases the slot. Retries can add assignments.':'Cuenca counts one report per executed job.';
+ $('worker-label').hidden=!live;
+ $('bar-title').setAttribute('aria-hidden',String(!live));
+ $('distribution-rows').replaceChildren(...report.rows.map(r=>{
+  const row=el('div','ranking '+GROUPS[r.group][1]);
+  const name=text('span',r.name||'Unlisted host','hostname');
+  row.setAttribute('role','row');name.setAttribute('role','rowheader');
+  if(!live&&r.group==='head')name.append(text('small','Head'));
+  let measure;
+  if(live){
+   measure=slotCell(r.assigned,r.capacity,null,true).firstChild;
+   measure.title='Slots held from assignment to release, including transfers.';
+  }else{
+   measure=el('span','bar-track');
+   measure.style.setProperty('--fraction',report.peak?String(r.value/report.peak):'0');
+   measure.setAttribute('aria-hidden','true');
+  }
+  if(live)measure.setAttribute('role','cell');
+  row.append(name,measure);
+  if(live)row.append(text('strong',amountText(r.registered)));
+  row.append(text('strong',amountText(r.value)),text('span',shareText(r.share),'muted'));
+  for(const cell of [...row.children].slice(2))cell.setAttribute('role','cell');
+  return row;
+ }));
+ showHostRows($('expand-hosts').getAttribute('aria-expanded')==='true');
+}
+function renderDistribution(r){
+ const attempts=attemptsOf(r),last=attempts.at(-1),section=$('distribution');
+ const hosts=hostWork(last);
+ const ended=attemptEnded(r,last);
+ const live=!!buildId&&showLiveHosts(r);
+ const assignments=count(last?.jobs),notes=[];
+ let report=null;
+ if(live){
+  if(r.progress&&typeof r.progress==='object'||progressView.base==='missing'){
+   report=distributionOf(PROGRESS_GROUPS.map(([group,name])=>{
+    const g=r.progress?.[group];
+    return {name,group,value:jobsSeen[group],registered:count(g?.workers),assigned:count(g?.assigned),capacity:count(g?.capacity)};
+   }));
+   if(progressView.retained)notes.push('Counts show the highest values for this attempt.');
+  }
+ }else if(hosts?.length){
+  report=hostDistribution(last);
+  if(report?.rows.some(r=>r.group==='unknown'))notes.push('Some host roles are unknown.');
+ }
+ if(!report&&last){
+  if(!ended&&!live&&buildId)notes.push('Waiting for the host report.');
+  else if(!ended&&progressView.base!=='unavailable')notes.push('Waiting for worker data.');
+  else if(!ended)notes.push('Live counts unavailable.');
+  else if(!hosts||hosts.length)notes.push('Host breakdown unavailable.');
+  else notes.push('0 executed jobs.');
+ }
+ if(ended&&assignments!=null&&(report?assignments!==report.total:!hosts||assignments!==0)){
+  notes.push(assignments.toLocaleString()+(assignments===1?' worker assignment.':' worker assignments.'));
+  if(report)notes.push('A retry can add an assignment to the same job.');
+ }
+ section.hidden=!last||(!buildId&&!ended&&!report);
+ section.classList.toggle('live',live);
+ $('distribution-chart').hidden=!report;
+ const scope=[];
+ if(attempts.length>1)scope.push('Attempt '+attempts.length);
+ if(hosts?.length&&hosts.every(h=>typeof h.name==='string'&&h.name)){
+  const n=new Set(hosts.filter(h=>h.jobs>0).map(h=>h.name)).size;
+  if(n)scope.push(n+(n===1?' host':' hosts'));
+ }
+ $('scope').textContent=scope.join(' on ');
+ $('snapshot').hidden=!live;
+ $('distribution-note').textContent=notes.join(' ');
+ if(report){
+  drawShares(report,live);
+  if(buildId)drawRanking(report,live);
+ }
+ if(live)showProgressState();
+}
+function cleanupShort(a){
+ const entry=pick(CLEANUP,cleanupOf(a));
+ const deferred=Number.isInteger(a.cleanup_deferred_hosts)&&a.cleanup_deferred_hosts>0?', release deferred for '+a.cleanup_deferred_hosts:'';
+ return (entry?entry[0]:a.outcome?'Not reported':'Not yet')+deferred;
+}
+function renderAttempts(r){
+ const active=outcomeOf(r)===null;
+ const rows=attemptsOf(r).map(a=>{
+  const row=el('tr'),outcome=typeof a.outcome==='string'&&a.outcome?a.outcome:null;
+  const head=!('head' in a)?'—':typeof a.head==='string'?a.head:'Unlisted host';
+  const confirmed=a.confirmed===true?'Yes':a.confirmed===false?'No':'—';
+  const failure=pick(FAILURES,a.failure);
+  let result=outcome?stateLabel(outcome)+(failure&&outcome!=='succeeded'?': '+failure:''):'';
+  if(!outcome)result=typeof a.build_state==='string'?'Result '+stateLabel(a.build_state)+', not final':active?'In progress':'—';
+  row.append(text('td',typeof a.name==='string'?a.name:'—','mono'),text('td',head),timeCell('td',a.placed),timeCell('td',a.started),text('td',confirmed),timeCell('td',a.seen),timeCell('td',a.ended),text('td',result,tone(pick(ATTEMPT_TONE,outcome))),text('td',Number.isInteger(a.jobs)?String(a.jobs):'—','num'),text('td',cleanupShort(a)));
+  return row;
+ });
+ if(!rows.length)rows.push(messageRow('No attempts yet.',10));
+ $('attempts').replaceChildren(...rows);
+}
+async function loadBuild(){
+ if(busy.build||gone)return;busy.build=true;
+ try{
+  const value=await get('/api/request/'+encodeURIComponent(buildId));
+  const r=value.request;
+  if(!r||typeof r!=='object'||r.id!==buildId)throw new Error('The observer returned an invalid request.');
+  if(gone)return;
+  received(feeds.build,value);renderRequest(r);
+  error(typeof value.error==='string'&&value.error?value.error:typeof r.error==='string'?r.error:'');
+ }catch(e){
+  if(gone)return;
+  if(e.status===404)showGone(e.message);
+  else{feeds.build.failed=true;error(e.message);if(!current){$('detail-hint').hidden=false;$('detail-hint').textContent='Build status is unavailable.';}}
+ }finally{busy.build=false;tick();}
+}
+
+// The diff of a patch build against its base commit. The observer renders it; the page reads a complete diff once.
+const CHANGE={added:['Added','tone-good'],modified:['Modified','tone-active'],deleted:['Deleted','tone-bad']};
+const DIFF_NOTES={
+ binary:'Binary file',large:'File too large',omitted:'Diff limit reached',base_unavailable:'Base file unavailable',
+ unchanged:'No text changes',truncated:'Diff too large to show in full'
+};
+const DIFF_LINE={'+':'d-add','-':'d-del','@':'d-hunk'};
+const changesView={loaded:false,busy:false,failedAt:0};
+function diffLines(pre,diff){
+ const lines=document.createDocumentFragment();
+ // Only the first two lines are file headers: a removed Lean comment also starts with "---".
+ diff.split('\n').forEach((line,i)=>lines.append(text('span',line+'\n',i<2?'d-file':pick(DIFF_LINE,line[0]))));
+ pre.append(lines);
+}
+function fileChange(f,open){
+ const d=el('details','file-diff'),s=el('summary');
+ const [label,tone]=pick(CHANGE,f.change)||['Changed','tone-none'];
+ s.append(text('span',label,tone),text('span',f.path,'mono'));
+ if(f.mode==='0755')s.append(text('span','Executable','muted'));
+ d.append(s);
+ const note=pick(DIFF_NOTES,f.note);
+ if(note)s.append(text('span',note,'muted'));
+ if(typeof f.diff==='string'&&f.diff){
+  const pre=el('pre','diff');pre.tabIndex=0;pre.setAttribute('aria-label','Diff of '+f.path);d.append(pre);
+  d.addEventListener('toggle',()=>{if(d.open&&!pre.firstChild)diffLines(pre,f.diff);});
+  d.open=open;
+ }
+ return d;
+}
+function renderChanges(v){
+ const files=(Array.isArray(v.files)?v.files:[]).filter(f=>f&&typeof f==='object'&&typeof f.path==='string');
+ const omitted=Number.isInteger(v.omitted_files)&&v.omitted_files>0?v.omitted_files:0;
+ const counts=Object.keys(CHANGE).map(k=>[k,files.filter(f=>f.change===k).length]).filter(([,n])=>n);
+ $('changes-state').textContent=(files.length+omitted)+((files.length+omitted)===1?' file':' files')+(counts.length?': '+counts.map(([k,n])=>n+' '+k).join(', '):'');
+ $('changes-files').replaceChildren(...files.map(f=>fileChange(f,files.length<=10)));
+ if(!files.length)$('changes-files').replaceChildren(text('p','No files in this patch.','muted'));
+ const notes=[];
+ if(v.base_available!==true)notes.push('Base files unavailable. Only file paths appear.');
+ if(omitted)notes.push('The diff exceeds the size limit. Cuenca omitted '+omitted+(omitted===1?' file.':' files.'));
+ $('changes-note').textContent=notes.join(' ');
+}
+async function loadChanges(){
+ changesView.busy=true;$('changes-state').textContent='Loading changes…';
+ try{
+  const value=await get('/api/diff/'+encodeURIComponent(buildId));
+  if(!value||value.request_id!==buildId)throw new Error('The observer returned an invalid diff.');
+  renderChanges(value);
+  // A failed read of the base can pass later: an incomplete diff is read again.
+  if(value.complete===false)changesView.failedAt=Date.now();else changesView.loaded=true;
+ }catch(e){
+  if(e.status===404){changesView.loaded=true;$('changes-state').textContent='Patch unavailable.';}
+  else{changesView.failedAt=Date.now();$('changes-state').textContent='Cannot load changes. Retrying…';}
+ }finally{changesView.busy=false;}
+}
+function showChanges(r){
+ $('patch').hidden=$('changes').hidden=r.patch!==true;
+ if(r.patch===true&&!changesView.loaded&&!changesView.busy&&Date.now()-changesView.failedAt>=30000)loadChanges();
+}
+
+function renderLogInfo(){
+ const parts=[];
+ if(logView.failure)parts.push(text('span',logView.failure,'tone-bad'));
+ if(!feeds.log.at){parts.push(text('span',logView.failure?'':'Connecting…'));}
+ else{
+  parts.push(text('span',logView.attempt?'Attempt '+logView.attempt:'Source preparation'));
+  if(logView.truncated)parts.push(text('span','Last 256 KiB only'));
+  const ended=!!current&&outcomeOf(current)!==null;
+  if(!ended&&(paused||feeds.log.failed||stale(feeds.log)))parts.push(text('span','Log not current','tone-warn'));
+  else if(!ended&&logView.changed!=null){const seen=text('span','New output '+duration(Date.now()-logView.changed)+' ago');seen.title='Time since the dashboard received new output.';parts.push(seen);}
+  if(stale(feeds.log))parts.push(text('span','Stale','tag'));
+ }
+ if(paused)parts.push(text('span','Paused'));
+ $('log-info').replaceChildren(...parts);
+}
+async function loadLog(){
+ if(busy.log||paused||!selected||gone)return;busy.log=true;const id=selected,version=selectionVersion;
+ try{
+  const value=await get('/api/log/'+encodeURIComponent(id));
+  if(gone||id!==selected||version!==selectionVersion)return;
+  received(feeds.log,value);
+  const body=typeof value.text==='string'?value.text.slice(-LOG_LIMIT):'';
+  if(logView.id!==id)Object.assign(logView,{id,shown:null,body:null,changed:null});
+  // The page knows when the tail changed, not when Lake wrote a line.
+  if(logView.body!==null&&body!==logView.body&&body)logView.changed=Date.now();
+  logView.body=body;
+  const shown=body||(typeof value.error==='string'&&value.error)||'No log output yet.';
+  if(shown!==logView.shown){const log=$('log');logView.shown=shown;log.textContent=shown;if(follow)log.scrollTop=log.scrollHeight;}
+  Object.assign(logView,{attempt:typeof value.attempt==='string'?value.attempt:null,truncated:value.truncated===true||(typeof value.text==='string'&&value.text.length>LOG_LIMIT),failure:''});
+  renderLogInfo();
+ }catch(e){
+  if(!gone&&id===selected&&version===selectionVersion){feeds.log.failed=true;logView.failure=e.message;renderLogInfo();if(buildId&&e.status===404)showGone(e.message);}
+ }finally{busy.log=false;if(id!==selected&&!paused)loadLog();}
+}
+function showGone(message){
+ gone=true;current=null;error('');$('elapsed').hidden=true;$('detail-title').textContent=buildId;$('build').hidden=true;$('detail-meta').replaceChildren();
+ $('detail-hint').hidden=false;$('detail-hint').textContent=message;
+ $('log-info').replaceChildren(text('span','No log available'));
+ $('log').textContent='';
+ $('pause').disabled=$('follow').disabled=true;$('health').textContent='Request not found';
+}
+// Once a second: freshness, stale marks, elapsed times and open bands. No live region changes here.
+function tick(){
+ if(gone)return;
+ const main=detailFeed();
+ $('health').textContent=freshness(main);
+ $('health').hidden=!!buildId&&!!current&&outcomeOf(current)!==null&&!main.failed&&!stale(main);
+ $('health').classList.toggle('connected',!!main.at&&!main.failed&&!stale(main));
+ if(view==='cluster'){const s=stale(main);$('cluster-stale').hidden=!s;$('cluster').classList.toggle('is-stale',s);return;}
+ if(view==='builds'){
+  const q=stale(feeds.queue);
+  $('queue-stale').hidden=!q;$('queue').classList.toggle('is-stale',q);
+  layoutList();
+ }
+ const s=stale(main);$('status-stale').hidden=!s;$('build').classList.toggle('is-stale',s);
+ $('phase-time').textContent=phaseTime();
+ if(current){
+  const total=courseOf(current,observerNow(main)).total;
+  $('elapsed').hidden=total==null;
+  setNumber($('elapsed-value'),duration(total));
+ }
+ if(buildId){showProgressState();if(current)renderTimeline(current,false);}
+ if(selected)renderLogInfo();
+}
+$('requests').addEventListener('keydown',e=>{
+ if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
+ const buttons=[...$('requests').querySelectorAll('.request-select')],i=buttons.indexOf(document.activeElement);
+ const next=i<0?null:buttons[i+(e.key==='ArrowDown'?1:-1)];
+ if(next){e.preventDefault();next.focus();choose(next.dataset.id);}
+});
+$('filter').onchange=render;
+$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause';$('pause').setAttribute('aria-pressed',String(paused));renderLogInfo();if(!paused)loadLog();};
+$('follow').onclick=()=>{follow=!follow;$('follow').textContent='Follow: '+(follow?'on':'off');$('follow').setAttribute('aria-pressed',String(follow));if(follow)$('log').scrollTop=$('log').scrollHeight;};
+$('progress').closest('table').title=PROGRESS_NOTE;
+$(view==='cluster'?'nav-hosts':'nav-builds').setAttribute('aria-current',view==='build'?'true':'page');
+if(view==='build'){
+ selected=buildId;document.title='Cuenca · '+buildId;
+ $('queue').hidden=true;
+ $('workspace').classList.add('single');$('detail').setAttribute('aria-label','Build request');$('build-extra').hidden=false;
+ $('detail-title').textContent=buildId;$('detail-hint').textContent='Loading build status…';
+ $('log-info').textContent='Connecting…';$('log').textContent='Loading log…';
+ loadBuild();loadLog();setInterval(loadBuild,5000);setInterval(loadCluster,5000);setInterval(loadLog,2000);
+}else if(view==='cluster'){
+ document.title='Cuenca · Hosts';
+ $('workspace').hidden=true;$('cluster').hidden=false;
+ loadCluster();setInterval(loadCluster,5000);
+}else{
+ loadCluster();loadQueue();setInterval(loadCluster,5000);setInterval(loadQueue,5000);setInterval(loadLog,2000);
+}
+setInterval(tick,1000);
+// GitHub login only: show who is signed in and offer sign-out. The session cookie is HttpOnly.
+fetch('/api/session',{cache:'no-store',credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(v=>{
+ clientSettings=v||{};
+ if(buildId&&current)renderCache(current);
+ if(!v||v.auth!=='github')return;
+ const login=v.user&&typeof v.user.login==='string'?v.user.login:'';
+ $('signout').textContent=login?'Sign out '+login:'Sign out';$('signout').hidden=false;
+}).catch(()=>{});
+$('signout').onclick=async()=>{
+ $('signout').disabled=true;
+ try{await fetch('/auth/logout',{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'});}catch(e){}
+ location.reload();
+};
+</script>
+</html>

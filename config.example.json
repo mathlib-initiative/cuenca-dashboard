@@ -1,0 +1,6 @@
+{
+  "listen": "127.0.0.1:8098",
+  "observer_url": "https://observer.example.org",
+  "observer_token_file": "/run/credentials/cuenca-dashboard.service/observer-token",
+  "password_file": "/run/credentials/cuenca-dashboard.service/viewer-password"
+}

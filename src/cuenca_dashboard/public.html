@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="@POLICY@">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Cuenca · Public builds</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#102c46;background:#fff;font:14px/1.5 ui-monospace,"SF Mono",Menlo,monospace}
+header{background:#0d3051;color:white}
+main,header div{width:min(1240px,94%);margin:auto}
+header div,.brand,.heading{display:flex;align-items:center}
+header div,.heading{justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
+header div{padding:9px 0}
+.brand{gap:10px;color:white;font-size:24px;font-weight:750;text-decoration:none}
+.brand span{font-size:14px;font-weight:500;color:#b5def5;margin-left:16px}
+.heading{margin:30px 0 14px}
+h1,h2,dd,p{margin:0}
+h1{font-size:26px;letter-spacing:-.04em}
+h1 small{font-size:17px;font-weight:500;color:#50677e;letter-spacing:0}
+h2{font-size:18px}
+article>h2{margin:26px 0 12px}
+p,dt,footer{color:#50677e;font-size:13px}
+footer{margin:18px 0}
+a{color:#00639e;text-underline-offset:3px}
+.back,.open{font-weight:650;text-decoration:none}
+a:hover{text-decoration:underline}
+button{cursor:pointer;color:#164f77;background:#fff;border:1px solid #bbcfdf;font:inherit;font-size:13px;padding:6px 12px}
+.full{color:white;font-weight:bold}
+#start{font-weight:bold;background:#65d8fa;color:#0b3053;border:none;border-radius:6px;padding:9px 14px}
+#start:hover{background:#acedef}
+#error{color:#982337;background:#ffeaed;padding:12px}
+table{width:100%;border-spacing:0;text-align:right;white-space:nowrap}
+th,td{padding:13px 10px;border-bottom:1px solid #d8e5ef}
+thead th{font-size:13px;background:#f3f8fc;color:#365876}
+th:first-child,td:first-child,#builds :is(th,td):nth-child(-n+4){text-align:left}
+tbody tr:hover{background:#f3faff}
+#builds td:nth-child(4){color:#50677e}
+strong:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin:0 7px 1px 0}
+.active{color:#00639e}
+.succeeded{color:#05724f}
+.failed{color:#b72e45}
+.cancelled,.empty{color:#50677e}
+.empty{padding:48px 0}
+article{display:none;max-width:1100px;margin:0 auto 48px;padding-top:22px}
+article:target{display:block}
+main:has(article:target) #builds{display:none}
+article .heading:first-of-type{justify-content:start;margin:14px 0 4px}
+dl{display:grid;gap:10px;grid-template-columns:repeat(4,1fr);padding:14px 0;border-block:1px solid #d8e5ef;margin:14px 0}
+.overview{grid-template-columns:repeat(3,1fr);margin-top:20px}
+dd{font-size:17px;font-weight:bold;font-variant-numeric:tabular-nums}
+.overview dd{font-size:22px}
+.scroll{overflow-x:auto}
+.share{width:42%;text-align:left}
+td.share div{display:flex;align-items:center;gap:12px;justify-content:flex-end}
+progress{appearance:none;flex:1 1 auto;width:100px;height:11px;accent-color:#087eb6;border:0}
+progress::-webkit-progress-bar{background:#e7f1f7;border-radius:2px}
+progress::-webkit-progress-value{background:#087eb6;border-radius:2px}
+progress::-moz-progress-bar{background:#087eb6}
+td.share span{width:65px}
+@media(max-width:1100px){
+ #builds table,#builds tbody{display:block;white-space:normal}
+ #builds thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #builds tr{display:grid;grid-template-columns:1fr auto;padding:15px 0;border-top:1px solid #d8e5ef;gap:5px}
+ #builds td{padding:0;border:none;overflow-wrap:anywhere;text-align:left}
+ #builds td:nth-child(3){grid-area:1/2;text-align:right}
+ #builds td:nth-child(2){grid-area:2/1}
+ #builds td:nth-child(4){grid-area:2/2;text-align:right}
+ #builds td:nth-child(5){grid-area:3/1}
+ #builds td:nth-child(5):before{content:"Total "}
+ #builds td:nth-child(6){grid-area:4/1}
+ #builds td:nth-child(6):before{content:"Machines "}
+ #builds td:nth-child(7){grid-area:3/2;text-align:right}
+ #builds td:nth-child(7):before{content:"Executed jobs "}
+ #builds td:nth-child(8){grid-area:4/2;text-align:right}
+ #builds td:nth-child(8):before{content:"Cache "}
+ #builds td:nth-child(n+5){font-size:13px}
+ .empty{grid-column:1/-1}
+}
+@media(max-width:660px){
+ .brand span{display:none}
+ .brand{font-size:20px;gap:5px}
+ #start{font-size:12px;padding:9px}
+ main{width:92%}
+ .heading{margin-top:18px}
+ .overview dd{font-size:17px}
+ .timing{grid-template-columns:repeat(2,1fr)}
+ article table{font-size:12px}
+ article td,article th{padding:10px 6px}
+ .work,.work tbody{display:block}
+ .work thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .work tr{display:grid;grid-template-columns:1fr auto auto;gap:4px 12px;padding:9px 0;border-top:1px solid #d8e5ef}
+ .work th,.work td{padding:0;border:none}
+ .work td:nth-child(2):after{content:" slots"}
+ .work td:nth-child(3):after{content:" jobs"}
+ .work .share{grid-column:1/-1;width:100%}
+ .scroll:not(:has(.work)) table,.scroll:not(:has(.work)) tbody{display:block}
+ .scroll:not(:has(.work)) thead{display:none}
+ .scroll:not(:has(.work)) tr{display:grid;grid-template-columns:1fr 1fr;gap:4px;border-top:1px solid #d8e5ef;padding:9px 0}
+ .scroll:not(:has(.work)) :is(td,th){border:none;padding:0}
+ .scroll:not(:has(.work)) th{grid-column:1/-1}
+ .scroll:not(:has(.work)) td:nth-child(even){text-align:left}
+ .scroll:not(:has(.work)) td:nth-child(2):before{content:"Head ↓ "}
+ .scroll:not(:has(.work)) td:nth-child(3):before{content:"Peers ↓ "}
+ .scroll:not(:has(.work)) td:nth-child(4):before{content:"Head ↑ "}
+ .scroll:not(:has(.work)) td:nth-child(5):before{content:"Transfer "}
+}
+</style>
+<header><div><a class="brand" href="#builds"><svg viewBox="0 0 100 100" aria-hidden="true" width="38" height="38" fill="#65d8fa">
+<path d="M32 14C34 9 42 12 46 5Q50 0 56 5C61 10 68 2 73 8L74 13C77 18 82 13 84 18Q84 22 93 23C97 28 81 27 81 33Q79 38 72 34L62 25Q59 22 58 28C57 35 50 32 51 26C53 17 46 24 41 22Z"/>
+<path d="M4 48C2 42 8 40 7 35Q5 29 14 29C19 27 12 20 20 19C26 18 22 10 28 13L31 21C32 26 45 25 42 30C40 34 34 30 32 36C30 42 25 35 25 44C25 57 18 44 13 47Q10 48 4 48Z"/>
+<path d="M12 72C14 66 4 64 6 56Q8 49 15 54C24 59 26 48 30 54L30 63Q31 68 38 66C46 64 48 71 41 74C35 76 39 80 36 86Q34 91 29 85C20 76 21 86 17 80L18 75Z"/>
+<path d="M42 92C41 87 39 81 47 81C51 81 50 70 57 72C66 77 72 60 77 64Q77 72 90 69C96 75 81 81 78 82Q72 85 71 91C66 96 59 86 55 93Q49 99 42 92Z"/>
+</svg>Cuenca<span>Public builds</span></a><!--login-button--></div></header>
+<main>
+<p id="error" role="alert" hidden></p>
+<section id="builds">
+<div class="heading"><h1>Recent builds</h1><p>Last update &nbsp; @UPDATED@</p></div>
+<table aria-label="Public commit builds">
+<thead><tr><th>Project</th><th>Commit</th><th>Status</th><th>Submitted (UTC)</th><th>Total time</th><th>Machines</th><th>Executed jobs</th><th>Cache</th><th></th></tr></thead>
+<tbody>@ROWS@</tbody>
+</table>
+<footer>The page refreshes every 15 seconds.</footer>
+</section>
+@DETAILS@
+</main>
+<!--login-script-->
+<script>
+'use strict';
+function navigate(){
+ window.scrollTo(0,0);
+ const current=document.querySelector('article:target');
+ document.title=current?'Cuenca · '+current.querySelector('h1').textContent:'Cuenca · Public builds';
+}
+window.addEventListener('hashchange',navigate);
+navigate();
+setInterval(()=>{
+ const current=document.querySelector('article:target');
+ if((!current||current.dataset.active==='1')&&!document.hidden&&!document.querySelector('#start:disabled')&&document.getElementById('error').hidden)location.reload();
+},15000);
+</script>
+</html>

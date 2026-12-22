@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Preview the dashboard on loopback with simulated requests. No cluster access."""
+from datetime import UTC, datetime
+import hashlib
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+from pathlib import Path
+import sys
+import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
+from cuenca_dashboard.app import page, policy
+
+
+START = int(time.time())
+NODES = ('ridge', 'aspen', 'brook', 'cedar', 'delta', 'elm')
+
+
+def stamp(seconds):
+    return datetime.fromtimestamp(seconds, UTC).isoformat()
+
+
+def build(name, project, age, duration=None, jobs=(), failed=False):
+    start = START - age
+    end = start + duration if duration else None
+    outcome = ('failed' if failed else 'succeeded') if end else None
+    stats = []
+    for i, n in enumerate(jobs):
+        remote = n if i else 0
+        # Give each host a different mix of short and long jobs.
+        stats.append(dict(name=NODES[i], jobs=n, run_ms=n * (950 + 400 * (i % 3)),
+                          bytes_from_head=remote * 62000, bytes_from_peers=remote * 130000,
+                          bytes_to_head=remote * 96000, transfer_ms=remote * 105))
+    hosts = NODES[:len(jobs)] if end else NODES
+    attempt = dict(name=name + '-a1', placed=stamp(start + 7), started=stamp(start + 8),
+                   seen=stamp(end - 3) if end else None, ended=stamp(end) if end else None,
+                   confirmed=True, outcome=outcome, build_state=outcome, head=NODES[0],
+                   head_slots=8, workers=[dict(name=h, slots=16) for h in hosts[1:]],
+                   hosts=stats if end else None, jobs=sum(jobs) if end else None,
+                   cleanup_state='done' if end else None, failure='build' if failed else None)
+    return dict(id=name, project=project, commit=hashlib.sha256(name.encode()).hexdigest()[:40],
+                arrival=stamp(start), phase='done' if end else 'running', outcome=outcome,
+                state=outcome or 'running', phase_since=stamp(end or start + 8), ended=attempt['ended'],
+                preparation=dict(number=1, machine=NODES[0], placed=stamp(start + 1),
+                                 ended=stamp(start + 5), outcome='succeeded'),
+                attempts=[attempt], publication=dict(state='published' if end else None),
+                failure=attempt['failure'])
+
+
+BUILDS = [
+    build('demo-analysis', 'Analysis', 96),
+    build('demo-algebra', 'Algebra', 710, 326, (812, 1604, 1390, 1265, 915, 684)),
+    build('demo-vectors', 'Vectors', 900, 47, (48, 124, 92), failed=True),
+    build('demo-parity', 'Parity', 1100, 16, (4,)),
+]
+
+
+def sample(path):
+    now = int(time.time())
+    elapsed = now - START
+    updated = stamp(now)
+    if path == '/api/session':
+        return dict(auth='password')
+    if path == '/api/queue':
+        return dict(updated_at=updated, requests=BUILDS)
+    if path == '/api/cluster':
+        machines = []
+        for i, h in enumerate(NODES):
+            host = dict(cpus=16, load1=10 + i * 0.8, memory_total_bytes=64 << 30,
+                        memory_available_bytes=(30 - i) << 30)
+            machines.append(dict(name=h, state='serving' if i else 'coordinating',
+                                 attempts=['demo-analysis-a1'], allocated_slots=16 if i else 8,
+                                 max_slots=16, free_bytes=150 << 30, total_bytes=240 << 30,
+                                 observed_at=updated, host=host))
+        return dict(updated_at=updated, machines=machines)
+    prefix, _, name = path.rpartition('/')
+    request = next((r for r in BUILDS if r['id'] == name), None)
+    if not request:
+        return None
+    if prefix == '/api/request':
+        progress = None
+        if request['phase'] == 'running':
+            progress = dict(observed_at=updated, stale=False,
+                            head=dict(workers=1, capacity=8, assigned=7, jobs_done=213 + elapsed * 2),
+                            workers=dict(workers=5, capacity=80, assigned=72 + elapsed % 9,
+                                         jobs_done=1820 + elapsed * 21))
+        return dict(updated_at=updated, request=dict(request, progress=progress))
+    if prefix == '/api/log':
+        lines = ['Simulated build of ' + request['project']]
+        if request['failure']:
+            lines.append('error: Vectors/Basis.lean:42:2: unsolved goals')
+        elif request['ended']:
+            lines.append('Build completed successfully.')
+        else:
+            lines.extend(f'Built Analysis.Series.Lemma{n}' for n in range(80 + elapsed, 86 + elapsed))
+        return dict(updated_at=updated, request_id=name, attempt=name + '-a1', text='\n'.join(lines))
+
+
+class Preview(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path in ('/', '/cluster') or self.path in ['/builds/' + r['id'] for r in BUILDS]:
+            body = page()
+            kind = 'text/html'
+        else:
+            value = sample(self.path)
+            if value is None:
+                self.send_error(404)
+                return
+            body = json.dumps(value).encode()
+            kind = 'application/json'
+        self.send_response(200)
+        self.send_header('Content-Type', kind + '; charset=utf-8')
+        if kind == 'text/html':
+            self.send_header('Content-Security-Policy', policy(body))
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+if __name__ == '__main__':
+    with ThreadingHTTPServer(('127.0.0.1', 0), Preview) as server:
+        print(f'Simulated builds at http://127.0.0.1:{server.server_port}/builds/demo-algebra', flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
